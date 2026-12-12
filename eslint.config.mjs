@@ -14,6 +14,7 @@ const PROCESS_ENV_ALLOWED = [
   "lib/telemetry/**",
   "app/api/**",
   "playwright.config.ts", // test runner config, outside the app bundle
+  ".claude/hooks/**", // Claude Code hook scripts read CLAUDE_PROJECT_DIR; not part of the app
   "tests/unit/**", // unit tests set the environment before importing env.ts
 ];
 
