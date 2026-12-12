@@ -119,3 +119,13 @@ Contact today is a `mailto:` link, an optional Cal.com link and a copy-to-clipbo
 Applying the plan here would make the endpoint reject every real report while still returning a normal-looking response. The route already enforces what applies to a beacon: POST only, a content-type allowlist (415), an 8 KB cap (413), 20% sampled logging, 204, and proxy rate limiting.
 
 **Open decision:** the contact/API validation controls (strict schema, honeypot + `startedAt`, same-origin + `parseJson`, `{ error: code }` mapping, HTML-escaping email fields, hidden honeypot input) need a contact form and route to exist first. Building one is a product and visual change (fields, destination, email provider, secrets) and a visual-baseline update, so it needs its own decision.
+
+### Step 1.8 supply chain
+
+- **`.npmrc`** (npm project): `min-release-age=1`, `ignore-scripts=true`.
+- **`min-release-age` needs npm ≥ 11.10.** Checked: 11.9.0 and older report the key as unknown, 11.10.0 and 12.x enforce it. npm 10 (bundled with Node 22, and what this container has) **ignores it silently**, with no warning, so the cooldown does nothing until installs run on npm ≥ 11.10. Verified on npm 12.2.3: with the setting, a fresh `npm install lucide-react@latest` resolved `1.90.0` instead of the 5.7-hour-old `1.91.0`.
+- **`npm ci` is not subject to the cooldown.** It installs what the lockfile pins. Four direct dependencies in the current lockfile are younger than 24h (checked at commit time): `lucide-react` 1.91.0, `eslint` 10.17.0, `impeccable` 4.13.11, `postcss` 8.5.35.
+- **`ignore-scripts=true`** has no effect on today's tree (no locked package declares an install script). A clean `npm ci` followed by the full gate passes with it.
+- **GitHub Actions:** the repo has no `.github/` directory and no CI of any kind, so there is nothing to pin. A new workflow would need real commit SHAs for `actions/checkout` and `actions/setup-node`, `permissions: contents: read`, and `npm ci`.
+- **pnpm:** not used (`package-lock.json`), so `pnpm-workspace.yaml` was not created.
+- **Fresh clones:** `npx tsc --noEmit` fails until `.next/types` exists (`PageProps` / `LayoutProps` are generated). Run `npx next typegen` (or `npm run build`) before `tsc` in CI.
