@@ -27,10 +27,12 @@ export function goToAnchor(lenis: Lenis | undefined, target: HTMLElement): void 
   };
 
   if (lenis) {
-    // Lenis already honours the target's scroll-margin-top (globals.css gives every
-    // [id] header + 1rem), so only add the part of the header that margin lacks.
+    // Lenis already honours the target's scroll-margin-top and the page's
+    // scroll-padding-top (globals.css gives [id] header + 1rem), so only add the
+    // part of the header that those lack.
     const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
-    lenis.scrollTo(target, { offset: -Math.max(0, headerHeightPx() - margin), onComplete: done });
+    const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    lenis.scrollTo(target, { offset: -Math.max(0, headerHeightPx() - margin - padding), onComplete: done });
   } else {
     target.scrollIntoView(); // honours scroll-margin-top, so it clears the header
     done();

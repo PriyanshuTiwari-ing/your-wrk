@@ -248,6 +248,16 @@
     scroll-margin-top: calc(var(--header-h) + 1rem);
   }
 
+  /*
+   * WCAG 2.4.11 Focus Not Obscured: Tab and Shift+Tab never leave a control under
+   * the sticky header. This is scroll-margin on the controls in the page body, not
+   * scroll-padding on <html>: padding also applies to the header's own links, so
+   * focusing one while scrolled jumped the page (measured 2000px -> 626px).
+   */
+  :where(main, footer) :is(a[href], button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-top: calc(var(--header-h) + 1rem);
+  }
+
   input,
   textarea,
   select {

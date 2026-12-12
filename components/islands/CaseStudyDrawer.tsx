@@ -26,11 +26,13 @@ export function DrawerClose() {
     <button
       type="button"
       onClick={close}
-      aria-label="Close case study drawer"
+      aria-keyshortcuts="Escape"
       className="tabular-meta text-meta inline-flex min-h-11 select-none items-center gap-2 rounded-control px-2 text-muted transition-colors duration-[160ms] ease-editorial hover:text-ink active:scale-[0.97]"
     >
       <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
-      Close [Esc]
+      <span>
+        Close <span aria-hidden="true">[Esc]</span>
+      </span>
     </button>
   );
 }
@@ -66,7 +68,7 @@ export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
   const pathname = usePathname();
   const active = pathname.toLowerCase() === `/work/${slug}`;
   const [closing, setClosing] = useState(false);
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
 
   const close = useCallback(() => {
@@ -165,7 +167,7 @@ export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
               exit="exit"
               className="absolute inset-0 cursor-default bg-scrim"
             />
-            <m.aside
+            <m.div
               key="panel"
               ref={panelRef}
               role="dialog"
@@ -180,7 +182,7 @@ export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
               className="absolute inset-y-0 right-0 w-full max-w-[780px] overflow-y-auto overscroll-contain rounded-l-sheet border-l border-hairline bg-elevated shadow-sheet outline-none [--ring-offset:var(--surface-elevated)]"
             >
               {children}
-            </m.aside>
+            </m.div>
           </div>
         ) : null}
       </AnimatePresence>

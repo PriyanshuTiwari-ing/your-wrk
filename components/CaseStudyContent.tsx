@@ -18,6 +18,7 @@ export function CaseStudyContent({ project, variant }: CaseStudyContentProps) {
   const isDrawer = variant === "drawer";
   const next = getNextProject(project.slug);
   const Title = isDrawer ? "h2" : "h1";
+  const Beat = isDrawer ? "h3" : "h2"; // one level under the title, no skipped level
   const links = [
     project.links.live ? { label: "Live site", href: project.links.live } : null,
     project.links.demo ? { label: "Demo", href: project.links.demo } : null,
@@ -93,9 +94,9 @@ export function CaseStudyContent({ project, variant }: CaseStudyContentProps) {
         <div className="flex flex-col gap-10">
           {beats.map((beat, i) => (
             <section key={beat.label} className="grid gap-3 border-t border-hairline pt-6">
-              <h3 className={beatLabel}>
+              <Beat className={beatLabel}>
                 {pad(i + 1)} / {beat.label}
-              </h3>
+              </Beat>
               <p className="text-body max-w-[65ch] text-ink">{beat.body}</p>
             </section>
           ))}

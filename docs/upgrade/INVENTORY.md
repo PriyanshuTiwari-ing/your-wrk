@@ -463,3 +463,23 @@ Deviations from the literal spec, each to keep behaviour identical:
 - The skip link (`#main`) now goes through this path as well: scrolls to the top, focuses `main`.
 
 Verified in a real browser (desktop, mobile 390 px, reduced motion): focus lands on the target, `tabindex="-1"` set, hash and one history entry added, clicking the same link twice adds none, target sits just under the header (81 px desktop, 109 px mobile, same as before); ctrl-click, `target=_blank` and unknown ids are left alone; the earlier anchor-scroll suite matches its baseline for every scenario (final positions, no reversals, history entries). Playwright 44/44; tsc, lint, build clean.
+
+### Step 4.4: WCAG 2.2 AA
+
+Audited with axe-core 4.x (tags wcag2a, wcag2aa, wcag21a/aa, wcag22aa, best-practice) on all five routes plus the open drawer, light and dark, desktop (1440) and mobile (390), then manual checks for what axe cannot decide. axe was run from outside the repo (not added as a dependency).
+
+**axe found three issues, all fixed with no visual change:**
+- `label-content-name-mismatch` (2.5.3, serious): the drawer's Close button was labelled "Close case study drawer" while showing "Close [Esc]". The `aria-label` is gone; the visible "Close" is the name, `[Esc]` is `aria-hidden`, and `aria-keyshortcuts="Escape"` announces the key. Markup is one `<span>` so the flex gap is unchanged.
+- `aria-allowed-role`: `role="dialog"` on an `<aside>`. The element is now a `<div>` (no styles depended on the tag).
+- `heading-order`: case study beat headings were `<h3>` under the page's `<h1>`. They are `<h2>` on the case page and `<h3>` in the drawer (under its `<h2>`); same class, so identical look.
+After the fixes axe reports 0 violations. Its "needs review" items for colour contrast were checked by hand below.
+
+**Manual checks:**
+- **1.4.3 text contrast**: computed for every visible text node in both themes and both sizes: 0 failures, so no colour was changed. Lowest pair: muted on canvas 6.56:1 light, 9.53:1 dark.
+- **1.4.11 non-text contrast**: focus ring (accent) on canvas 5.21:1 light / 6.82:1 dark; on the elevated plane 5.74 / 5.98. Passes. Judgement call: the 1px `border-strong` on the Copy email button and the secondary hero button is 1.88:1 light / 1.75:1 dark. Both buttons carry a visible text label, so the border is not needed to identify them (WCAG 2.2 Understanding 1.4.11), and no axe rule reports it, so it is unchanged. Making the border 3:1 would change the design; say so if you want it.
+- **2.4.11 focus not obscured**: real failure. Shift+Tab to the first project card and to a case-study row left them under the sticky header (focus at viewport y = 0, header 65/93 px). Fixed with `scroll-margin-top: header + 1rem` on links, buttons, inputs, summaries and tabindex elements inside `main` and `footer`. Shift+Tab sweep (280 steps, desktop and mobile, home and case page): 0 obscured. **Not done as `html { scroll-padding-top }`**, as the table suggests: it applies to the header's own links too, so focusing "Work" while scrolled to 2000 px jumped the page to 626 px (measured). It would also stack with the existing `[id]` scroll-margin on anchors.
+- **2.5.8 target size**: every link, button and field is at least 24×24 px (measured; in practice 44 px); nothing to enlarge.
+- **2.5.7 dragging**: no drag interaction exists (no sliders, carousels, sortable lists; the drawer closes by button, scrim or Esc). Nothing to add.
+- **2.2.2 pause, stop, hide**: no autoplay, marquee or infinite animation. The hero entrance is one short CSS animation that does not repeat, and Lenis is off under reduced motion. The pause control belonged to the skipped shader (4.1), so none was added.
+
+Regression checks: the anchor scroll suite matches its baseline in every scenario (final positions, no reversals, one history entry), the 4.2 focus checks pass in all three modes, Playwright 44/44, tsc, lint and build clean.
