@@ -18,7 +18,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 
 - [x] 1.1 Install and pin database dependencies — commit: `chore(db): pin drizzle, neon driver and tooling` (drizzle-orm 0.45.4 and drizzle-kit 0.31.11: latest stable is 0.x, 1.0 is still rc; one moderate dev-only esbuild advisory recorded in `AUDIT.md`)
 - [x] 1.2 Database clients with role-scoped transactions — commit: `feat(db): add neon pools and role-scoped transaction helper` (`appDb` import and network-in-transaction enforced by ESLint; verified on a real Postgres 16, see `AUDIT.md`)
-- [ ] 1.3
+- [x] 1.3 Drizzle Kit config and migration folder — commit: `chore(db): configure drizzle-kit and migration conventions` (config also rejects pooled hosts and app roles; empty journal generated so the migrator can read the folder; rules in `docs/backend/MIGRATIONS.md`)
 - [ ] 1.4
 - [ ] 1.5
 - [ ] 1.6

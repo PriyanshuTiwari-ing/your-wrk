@@ -12,6 +12,7 @@ const PROCESS_ENV_ALLOWED = [
   "env.client.ts", // NEXT_PUBLIC_* must be read as literal process.env.X for Next to inline them
   "next.config.ts",
   "playwright.config.ts", // test runner config, outside the app bundle
+  "drizzle.config.ts", // drizzle-kit CLI config: runs outside the app and cannot use env.ts (it needs every variable)
   ".claude/hooks/**", // Claude Code hook scripts read CLAUDE_PROJECT_DIR; not part of the app
   "tests/unit/**", // unit tests set the environment before importing env.ts
 ];
