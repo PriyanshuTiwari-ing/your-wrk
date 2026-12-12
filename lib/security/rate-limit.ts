@@ -1,6 +1,5 @@
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
-import { env } from "@/env";
+import { getRedis } from "@/lib/redis";
 
 export type LimiterName = "contact" | "beacon" | "api";
 
@@ -44,15 +43,12 @@ let limiters: Record<LimiterName, Ratelimit> | null | undefined;
 function getLimiters() {
   if (limiters !== undefined) return limiters;
 
-  const url = env.UPSTASH_REDIS_REST_URL;
-  const token = env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) {
+  const redis = getRedis();
+  if (!redis) {
     warnOnce("UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN not set; rate limiting is disabled");
     return (limiters = null);
   }
 
-  // No SDK retries: a failing Redis must fail open quickly, not queue backoff.
-  const redis = new Redis({ url, token, retry: false });
   const shared = { redis, ephemeralCache, timeout: 400, analytics: false } as const;
 
   return (limiters = {
