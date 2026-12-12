@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { MotionProvider } from "@/components/islands/MotionProvider";
@@ -8,21 +8,37 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { site } from "@/data/portfolio";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
+/**
+ * Self-hosted, Latin-only variable fonts (see app/fonts/README.md for how they
+ * are built). Weight ranges are exactly the design system's: 400, 500, 600.
+ * `display: "swap"` with `adjustFontFallback: "Arial"`. Measured late-font CLS
+ * is at most 0.007 (target < 0.1), and `optional` was rejected: a route with no
+ * font preload (the 404) would stay in the fallback face for the whole view.
+ */
+const jakarta = localFont({
+  src: "./fonts/plus-jakarta-sans.latin.woff2",
+  weight: "400 600",
+  style: "normal",
   display: "swap",
+  adjustFontFallback: "Arial",
   variable: "--font-jakarta",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "./fonts/inter.latin.woff2",
+  weight: "400 600",
+  style: "normal",
   display: "swap",
+  adjustFontFallback: "Arial",
   variable: "--font-inter",
 });
 
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
+const jetbrains = localFont({
+  src: "./fonts/jetbrains-mono.latin.woff2",
+  weight: "400",
+  style: "normal",
   display: "swap",
+  adjustFontFallback: "Arial",
   variable: "--font-jetbrains",
 });
 

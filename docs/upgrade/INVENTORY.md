@@ -237,3 +237,30 @@ There is one `next/image` usage (`ProjectVisual`), and **no image renders today*
 - **Verification** (225 checks, fresh browser context for each, DPR 1 and 2, 8 widths from 375 to 1440): `sizes` is within the classic-scrollbar width (about 15 px) of the rendered width in every context, the browser picks the expected srcset file (smallest one at or above the pixels shown), never upscales, and never fetches more than 2x what is needed. CLS stays 0 while images load, and the hidden variant of each frame is not downloaded (one request per visible project, not two).
 - **Browser cache reuse:** if the same image was already loaded at a larger width (for example the home row frame, then opening the drawer), Chrome reuses it instead of fetching the exact-size variant. Observed: the drawer open made 0 new requests. This is expected and harmless.
 - **Not verifiable yet:** real screenshots do not exist. When `public/work/<slug>/` captures are added, keep them 16:10 to avoid cropping, and re-check `sizes` if the layout widths change.
+
+### Step 2.7 Fonts
+
+`next/font/google` (already self-hosted at build time) is replaced by `next/font/local` with Latin-only woff2 files in `app/fonts/`, built by `scripts/build-fonts.py` (see `app/fonts/README.md`). CSS variable names (`--font-jakarta`, `--font-inter`, `--font-jetbrains`) and every Tailwind token are unchanged; `display: "swap"` and `adjustFontFallback: "Arial"` as specified.
+
+| | before (Google latin woff2) | after |
+|---|---|---|
+| Plus Jakarta Sans | 27.3 KB, wght 200–800 | 17.5 KB, wght 400–600 |
+| Inter | 48.4 KB, wght 100–900 | 27.7 KB, wght 400–600 |
+| JetBrains Mono | 40.4 KB, wght 100–800 | 19.5 KB, static 400 |
+| **Total on the wire** | ~113 KB | **~64.7 KB (-43%)** |
+
+- **What the CSS needs:** only weights 400, 500, 600 (mono only 400), and `tabular-nums` (`tnum`) plus `no-contextual`; no `ssXX` features. The weight axis is clamped to 400–600 (the real saving), unused features (`frac`, `numr`, `dnom`, `pnum`) are dropped, `tnum` is kept. Name records are kept, so each file still carries its copyright and licence notice (SIL OFL).
+- **Subset:** Google's `latin` unicode range, unchanged, so coverage and rendering match the old files. `→` (U+2192) and `✓` (U+2713) are not in that range and **already rendered in a fallback font before this step**; they still do.
+- **Visual equivalence:** glyph outlines match Google's to within 1 font unit (integer rounding of the re-instanced variable fonts: at most 0.08 px at the 76 px display size; no structural differences; JetBrains Mono is bit-identical). The committed baseline passes (10/10) and an exact-pixel run shows only 10 to 120 differing pixels per page (a few anti-aliased edges), no layout changes.
+- **Family names:** `next/font/local` names the `@font-face` families `jakarta`, `inter` and `jetbrains` (derived from the variable names) instead of "Plus Jakarta Sans" etc. Anything that asserted the old computed names needs updating; the typefaces are unchanged.
+
+**CLS and the `optional` rule.** The container has no Arial, so `adjustFontFallback` (built on `local("Arial")`) had no effect and a first CLS test read 0 for both before and after, which proved nothing (a deliberate negative control also read 0). With a metric-identical stand-in installed as "Arial" (test environment only, since removed), a swap-vs-fallback layout diff over 8 widths and 2 pages showed real shifts of up to ~55 px **in the original Google build too**, and the local build is no worse (worst 52.8 px, fewer elements moved). Event-based CLS under realistic throttling, same machine:
+
+| | 412 px home | 1440 px home | 412 px detail | 1440 px detail |
+|---|---|---|---|---|
+| Before (Google, swap) | 0.0001 | 0.0069 | 0.0004 | 0.0001 |
+| **After (local, swap)** | 0.0002 | **0.0033** | 0.0004 | 0.0001 |
+
+Unthrottled CLS is 0.0000 in both. Worst case is 0.0033 against the project target of CLS < 0.1, so the "CLS test fails, use `optional`" condition was **not met**, and `optional` was tried and rejected: it cut late-font CLS to 0 in most cases, but on routes without a font preload the font is not used at all for that view. `/` and `/work/*` get preloads through a `Link:` response header; the 404 response has none, so its heading rendered in the fallback face (2 of 10 baseline shots failed by 23 to 37 thousand pixels). The remaining shift is the positioning paragraph rewrapping: it is capped at `max-w-[60ch]` and `ch` is font-dependent. That measure is in the design spec, so it was left alone.
+
+**Not verified:** real Windows/macOS/Android font fallback behaviour (the "Arial" used in testing was Liberation Sans, which is metric-compatible by design). Android has no Arial, so there the fallback adjustment is a no-op.
