@@ -55,3 +55,4 @@ __pycache__/
 
 # keep the documented env template
 !.env.example
+/.lighthouseci/

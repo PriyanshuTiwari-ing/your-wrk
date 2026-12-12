@@ -400,3 +400,22 @@ Decisions:
 - Not used for static pages or `proxy.ts`.
 
 Verified against the real server with a mock Redis: the success path returns all four entries in order; a 422 returns `parse` only; the 403, the Sec-GPC 204 and both static pages return no header; collector suite still 62/62; Playwright 32/32; tsc, lint and build clean.
+
+## Step 3.7: CI gates
+
+`lighthouserc.json` (no preset; `npm run start`, ready pattern `Ready`, 3 runs per URL, filesystem upload to `.lighthouseci/`, which is git-ignored) and `.github/workflows/quality.yml` (`on: pull_request`, `permissions: contents: read`, steps in the requested order).
+
+**Assumptions where the request left blanks:**
+- **Assertions** (error level, `median-run`): performance ≥ 0.9, accessibility ≥ 0.95, best-practices ≥ 0.95, SEO ≥ 0.95, LCP ≤ 2500 ms, CLS ≤ 0.01, TBT ≤ 200 ms. Gate 2 measured performance 1.00, LCP under 1 s, CLS 0, so these have headroom for CI noise. Tighten once CI history exists.
+- **URLs**: the four content routes. The deliberate 404 is left out because Lighthouse fails a run whose document answers non-200 (Playwright covers the 404 page).
+- **`@lhci/cli` version**: `0.17.0`, the current release when written. `--no-sandbox` is passed to Chrome for the runner.
+- **Pinned actions** (commit SHAs, tag in a comment): `actions/checkout` v7.0.1, `actions/setup-node` v7.2.0, `actions/upload-artifact` v7.0.2 (an extra step, on failure only, so reports can be downloaded). Tag-to-SHA taken from `git ls-remote`; verify them if your policy requires it.
+- **Node 22**, `npm ci` (the lockfile's package manager), `.npmrc` applies (`ignore-scripts=true`).
+- **Headers step** starts `npm run start` in the background, waits up to 60 s for `/`, runs `check:headers`, and stops the server on exit.
+- Playwright runs with `--trace off`. Its `webServer` starts and stops its own server.
+
+**A real defect found by the gate and fixed:** Lighthouse best-practices scored 0.92 on every route because Chrome logs a console error: `upgrade-insecure-requests` is ignored in a report-only CSP. `buildCsp` now takes `enforce` and includes that directive only when the CSP is enforced (`CSP_ENFORCE=1`); `next.config.ts` passes it. Best-practices is now 1.0 again.
+
+Verified locally (the workflow itself cannot run here): `lhci autorun` 12 runs, all assertions pass, and it failed correctly at 0.92 before the fix; `npm audit --audit-level=high` 0 vulnerabilities; `check:headers` 9/9; Playwright 32/32; tsc, lint, build clean; YAML parses.
+
+**Risk:** the visual baselines were captured in this Linux container. If CI's Chromium or fonts render differently, the first CI run may show pixel diffs; regenerate baselines on CI in a separate commit, not with an implementation change.

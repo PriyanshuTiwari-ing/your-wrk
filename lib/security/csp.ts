@@ -1,5 +1,7 @@
 export type CspOptions = {
   isDev: boolean;
+  /** True when the header is enforced. `upgrade-insecure-requests` is ignored (and logged as a console error) in a report-only policy. */
+  enforce?: boolean;
   nonce?: string;
   frameSrc?: string[];
   connectSrc?: string[];
@@ -14,6 +16,7 @@ export type CspOptions = {
  */
 export function buildCsp({
   isDev,
+  enforce = false,
   nonce,
   frameSrc = [],
   connectSrc = [],
@@ -39,7 +42,7 @@ export function buildCsp({
     "base-uri": ["'none'"],
     "form-action": ["'self'"],
     "frame-ancestors": ["'none'"],
-    "upgrade-insecure-requests": [],
+    ...(enforce ? { "upgrade-insecure-requests": [] } : {}),
     "report-uri": ["/api/csp-report"],
     "report-to": ["csp"],
   };

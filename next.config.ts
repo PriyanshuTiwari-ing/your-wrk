@@ -13,7 +13,7 @@ const trustedTypes = "require-trusted-types-for 'script'";
  * CSP_ENFORCE=1 to enforce the CSP; Trusted Types stays report-only either way.
  */
 function cspHeaders() {
-  const csp = buildCsp({ isDev });
+  const csp = buildCsp({ isDev, enforce: enforceCsp });
   return enforceCsp
     ? [
         { key: "Content-Security-Policy", value: csp },
