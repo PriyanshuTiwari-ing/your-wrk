@@ -1,6 +1,6 @@
 # Database migrations
 
-How the schema changes safely. Nothing has been applied to any database yet; the tooling and the rules are in place before the first table (step 1.4). The scripts `db:migrate` and `db:seed` arrive in steps 1.7 and 1.12.
+How the schema changes safely. Nothing has been applied to any database yet; the tooling and the rules are in place before the first table (step 1.4). The script `db:migrate` exists (step 1.7); `db:seed` arrives in step 1.12.
 
 ## The four rules
 
@@ -71,6 +71,18 @@ Read from the installed `drizzle-orm` 0.45.4 (`migrator.js`, `pg-core/dialect.js
 - Migrations run **only as the owner role over the unpooled connection**, `DATABASE_URL_MIGRATE`. The running application never reads it (a test checks this), and the roles behind the pooled `DATABASE_URL` and `DATABASE_URL_AUTH` are designed to have no privileges to change the schema.
 - `drizzle.config.ts` refuses a missing value, a value that is not a `postgresql://` URL, a pooled host (one containing `-pooler`) and the `savriol_app` and `savriol_auth` login roles. None of its messages contains the value, which holds a password.
 - It also loads `.env.local` when present, with variables already set in the shell winning, as `npm run env:check` does. Keep `.env.local` pointed at a development branch, never at production.
+
+## Row-level security and anonymous inserts
+
+Every table in `public` has row-level security enabled **and forced** (`0004_rls_policies`), with default-deny policies per role. Forced RLS applies to the table owner too, except for superusers, which always bypass it. A role with no policy for a command sees no rows and can change none.
+
+**Consequence for services:** `app_anon` has no SELECT policy on `inquiries` or `outbox_events` (and no SELECT privilege on them). An `INSERT ... RETURNING` needs SELECT access to the returned row, so it fails with `permission denied`. For anonymous inserts:
+
+- Generate the id in the service with `crypto.randomUUID()` and pass it in the insert.
+- Never use `INSERT ... RETURNING` (or `.returning()` in Drizzle) inside an `app_anon` transaction.
+- Anonymous inserts must satisfy the policy check: an inquiry has `status = 'new'` and `version = 1`; an outbox event has `status = 'pending'` and `attempts = 0`; an audit row has `actor_type = 'anonymous'`.
+
+The policies for the Better Auth tables are created only when the `savriol_auth` login role exists. On a database where it did not exist when `0004` ran, those tables stay fully denied; create the role and add the policies in a new migration.
 
 ## Where things live
 

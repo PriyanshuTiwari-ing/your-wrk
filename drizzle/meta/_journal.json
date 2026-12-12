@@ -29,6 +29,13 @@
       "when": 1797110553922,
       "tag": "0003_roles_and_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797110700461,
+      "tag": "0004_rls_policies",
+      "breakpoints": true
     }
   ]
 }
