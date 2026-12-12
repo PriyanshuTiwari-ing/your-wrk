@@ -3,8 +3,17 @@
 import { useLenis } from "lenis/react";
 import { X } from "lucide-react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { EDITORIAL_EASE, drawerPanel, drawerScrim } from "@/lib/motion";
 
 const CloseContext = createContext<() => void>(() => {});
@@ -42,18 +51,31 @@ type CaseStudyDrawerProps = { slug: string; children: ReactNode };
 /**
  * Right slide-over for the intercepted /work/[slug] route. Closing runs the
  * 300ms exit and then calls router.back(), so the URL returns to "/".
+ *
+ * With Cache Components, Next keeps the previous route mounted but hidden
+ * (React Activity) instead of unmounting it, so state and effects outlive a
+ * close. Two consequences are handled here: `closing` is reset when the route
+ * is hidden, and nothing renders unless the URL is this drawer's own, so a
+ * hidden copy leaves no dialog (or duplicate ids) in the DOM.
  */
 export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
   const router = useRouter();
   const lenis = useLenis();
   const reduced = useReducedMotion();
-  const [open, setOpen] = useState(true);
+  const pathname = usePathname();
+  const active = pathname.toLowerCase() === `/work/${slug}`;
+  const [closing, setClosing] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
-  const closing = useRef(false);
+  const closingRef = useRef(false);
 
   const close = useCallback(() => {
-    closing.current = true;
-    setOpen(false);
+    closingRef.current = true;
+    setClosing(true);
+  }, []);
+
+  // Activity hides this route on close: reset so the next visit opens fresh.
+  useLayoutEffect(() => {
+    return () => setClosing(false);
   }, []);
 
   // Each project opens at the top of its own scroll area.
@@ -63,18 +85,19 @@ export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
 
   // Lock the page behind, make it inert, move focus in, and put it back on exit.
   useEffect(() => {
+    if (!active) return;
     const root = document.getElementById("app-root");
     const html = document.documentElement;
     const previousOverflow = html.style.overflow;
 
-    const active = document.activeElement;
+    const opener = document.activeElement;
     if (
-      active instanceof HTMLElement &&
-      active !== document.body &&
-      active.isConnected &&
-      !active.closest("[data-drawer]")
+      opener instanceof HTMLElement &&
+      opener !== document.body &&
+      opener.isConnected &&
+      !opener.closest("[data-drawer]")
     ) {
-      returnFocusTo = active;
+      returnFocusTo = opener;
     }
 
     lenis?.stop();
@@ -86,12 +109,13 @@ export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
       lenis?.start();
       html.style.overflow = previousOverflow;
       root?.removeAttribute("inert");
-      if (closing.current) {
+      if (closingRef.current) {
         returnFocusTo?.focus({ preventScroll: true });
         returnFocusTo = null;
+        closingRef.current = false;
       }
     };
-  }, [lenis]);
+  }, [lenis, active]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -120,8 +144,13 @@ export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
 
   return (
     <CloseContext.Provider value={close}>
-      <AnimatePresence onExitComplete={() => router.back()}>
-        {open ? (
+      <AnimatePresence
+        onExitComplete={() => {
+          // Only our own close navigates back; browser Back/Forward already moved the URL.
+          if (closingRef.current) router.back();
+        }}
+      >
+        {active && !closing ? (
           <div data-drawer className="fixed inset-0 z-50">
             <m.button
               key="scrim"
@@ -140,7 +169,7 @@ export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
               ref={panelRef}
               role="dialog"
               aria-modal="true"
-              aria-labelledby="case-study-title"
+              aria-labelledby={`case-study-title-drawer-${slug}`}
               tabIndex={-1}
               data-lenis-prevent
               variants={reduced ? reducedPanel : drawerPanel}

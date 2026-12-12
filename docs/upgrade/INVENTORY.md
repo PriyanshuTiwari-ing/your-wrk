@@ -129,3 +129,21 @@ Applying the plan here would make the endpoint reject every real report while st
 - **GitHub Actions:** the repo has no `.github/` directory and no CI of any kind, so there is nothing to pin. A new workflow would need real commit SHAs for `actions/checkout` and `actions/setup-node`, `permissions: contents: read`, and `npm ci`.
 - **pnpm:** not used (`package-lock.json`), so `pnpm-workspace.yaml` was not created.
 - **Fresh clones:** `npx tsc --noEmit` fails until `.next/types` exists (`PageProps` / `LayoutProps` are generated). Run `npx next typegen` (or `npm run build`) before `tsc` in CI.
+
+---
+
+## Phase 2 updates (branch `upgrade/2-performance`)
+
+### Step 2.1 Cache Components
+
+- `next.config.ts`: `cacheComponents: true`, `partialPrefetching: true`, `images` (`avif` + `webp`, qualities `[75, 90]`, `minimumCacheTTL` 30 days). This resolves conflict 2 above (the flags were off on purpose).
+- The build has **no errors**. Every original route keeps its rendering (`/` static, three case studies static). The only new entries are `◐ /work/[slug]` and `◐ /(.)work/[slug]`: the partial-prerender shell served for slugs that are not in `generateStaticParams`.
+- **Plan items that did not apply** (nothing triggered them): no `cookies()`, `headers()`, `searchParams` or uncached `fetch` anywhere, so no `<Suspense>` wrapping was needed; content is a static module (`data/portfolio.ts`), so there are no data loaders to turn into `'use cache'` functions (no `cacheLife`, `cacheTag` or `server-only`); there is no CMS, so no `/api/revalidate` route was added (and `zod` is still not a direct dependency).
+
+Enabling the flag changed behaviour in three places, each fixed:
+
+1. **Unknown slugs answered 200.** With Cache Components the shell is sent before `notFound()` runs, so `/work/nope` became a soft 404 (`noindex`, status 200). A `rewrites()` rule in `next.config.ts` now sends any `/work/<slug>` outside the project list (derived from `data/portfolio.ts`) to a path that matches no route, which returns a real 404, for RSC requests too. The docs suggest a Proxy check; that would have widened the `proxy.ts` matcher, which is deliberately `/api/:path*` only.
+2. **Case variants.** Routing is case-insensitive, so `/work/Editorial-Storefront` slipped past the rewrite and soft-404'd. `getProject` is now case-insensitive; the canonical URL is the lowercase one.
+3. **The drawer broke on re-open.** Next keeps the previous route mounted but hidden (React `<Activity>`), so `open = false` survived the first close and the next visit re-ran the effects (page locked and `inert`) with no dialog rendered, leaving the page frozen. `CaseStudyDrawer` now resets `closing` in a `useLayoutEffect` cleanup, renders only while the URL is its own route, and guards `router.back()` so browser Back cannot navigate twice. Title ids are now `case-study-title-<variant>-<slug>` so hidden copies cannot make `aria-labelledby` resolve to another project's title.
+
+Hidden drawers remain in the DOM as `display:none` (not in the accessibility tree). Tests that count `[role="dialog"]` elements must count visible ones.

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { projects } from "./data/portfolio";
 import { buildCsp } from "./lib/security/csp";
 import { securityHeaders } from "./lib/security/headers";
 
@@ -21,11 +22,30 @@ function cspHeaders() {
     : [{ key: "Content-Security-Policy-Report-Only", value: `${csp}; ${trustedTypes}` }];
 }
 
+/**
+ * With Cache Components, notFound() inside a page runs after the prerendered
+ * shell has been sent, so an unknown slug would answer 200. Rewriting unknown
+ * /work/<slug> URLs to a path that matches no route makes the router answer a
+ * real 404 before any rendering. The slug list comes from the content model.
+ */
+const knownSlugs = projects.map((project) => project.slug).join("|");
+const unknownWorkSlug = `/work/:slug((?!(?:${knownSlugs})(?:/|$))[^/]+)`;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  cacheComponents: true,
+  partialPrefetching: true,
+  images: {
+    formats: ["image/avif", "image/webp"],
+    qualities: [75, 90],
+    minimumCacheTTL: 2592000,
+  },
   experimental: {
     sri: { algorithm: "sha256" },
+  },
+  async rewrites() {
+    return { beforeFiles: [{ source: unknownWorkSlug, destination: "/__not-found" }] };
   },
   async headers() {
     return [{ source: "/:path*", headers: [...securityHeaders, ...cspHeaders()] }];

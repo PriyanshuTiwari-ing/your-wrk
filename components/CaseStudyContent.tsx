@@ -74,7 +74,7 @@ export function CaseStudyContent({ project, variant }: CaseStudyContentProps) {
             <span aria-hidden="true">·</span>
             <span>{project.role}</span>
           </p>
-          <Title id="case-study-title" className="text-h2 text-balance font-display text-ink">
+          <Title id={`case-study-title-${variant}-${project.slug}`} className="text-h2 text-balance font-display text-ink">
             {project.title}
           </Title>
           {project.sample ? (

@@ -202,8 +202,10 @@ export const projects: Project[] = [
   },
 ];
 
+/** Case-insensitive: the router matches /work/<slug> that way, and the canonical URL is the lowercase one. */
 export function getProject(slug: string) {
-  return projects.find((project) => project.slug === slug) ?? null;
+  const wanted = slug.toLowerCase();
+  return projects.find((project) => project.slug === wanted) ?? null;
 }
 
 export function getNextProject(slug: string) {
