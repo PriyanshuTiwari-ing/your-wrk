@@ -1,13 +1,13 @@
 # Backend progress
 
-Branch: `backend/0-baseline`. Baseline: `docs/backend/BASELINE.md`. Inventory: `docs/backend/AUDIT.md`.
+Branch: `feat/backend-foundation` (0.1 was done on `backend/0-baseline`). Baseline: `docs/backend/BASELINE.md`. Inventory: `docs/backend/AUDIT.md`.
 
 A sub-step is ticked here in the same commit that completes it. A commit cannot contain its own hash, so the entry names the commit by its message; `git log --oneline -- <file>` finds the hash. Titles are added as each sub-step's block is supplied (`BACKEND_PLAN.md` is not in the repository).
 
 ## Phase 0 — Audit, branch, environment safety, clean folder structure
 
 - [x] 0.1 Backend audit (read-only) — commit: `docs(backend): audit existing backend and add progress tracker`
-- [ ] 0.2
+- [x] 0.2 Feature branch and green baseline — commit: `docs(backend): record pre-existing baseline`
 - [ ] 0.3
 - [ ] 0.4
 - [ ] 0.5
