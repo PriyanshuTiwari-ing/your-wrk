@@ -4,6 +4,9 @@ import { limit, limiterFor } from "@/lib/security/rate-limit";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+// Misconfiguration must be visible without flooding logs: warn once per process.
+let warnedKeyUnavailable = false;
+
 /**
  * Rate limits every non-safe request to /api/*. Fails open: if limiting is not
  * configured or Redis is slow or down, the request passes without RateLimit-*
@@ -18,7 +21,10 @@ export async function proxy(request: NextRequest) {
     const key = await clientKey(request);
     result = await limit(limiterFor(request.nextUrl.pathname), key);
   } catch (error) {
-    console.warn("rate_limit: client key unavailable; failing open", (error as Error).message);
+    if (!warnedKeyUnavailable) {
+      warnedKeyUnavailable = true;
+      console.warn("rate_limit: client key unavailable; failing open", (error as Error).message);
+    }
     return NextResponse.next();
   }
   if (!result.enforced) return NextResponse.next();
