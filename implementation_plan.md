@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: **awaiting approval**. No application code exists yet.
+Status: **implemented**. See WALKTHROUGH.md for verification results and remaining content slots.
 
 ## 1. Versions (checked on npm, 2026-12-12)
 Next 16.5.1 · React 19.3.1 · Tailwind CSS 4.3.5 (`@tailwindcss/postcss`) · motion 15.0.2 · lenis 1.3.30 · next-themes 0.4.6 · lucide-react · clsx · tailwind-merge · impeccable 4.13.11 (for `detect`).

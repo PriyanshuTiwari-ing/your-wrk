@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <style>
+    .plate { fill: #141413; }
+    .glyph { fill: #f5f4ef; }
+    @media (prefers-color-scheme: dark) {
+      .plate { fill: #f2f1ec; }
+      .glyph { fill: #0a0a0b; }
+    }
+  </style>
+  <rect class="plate" width="32" height="32" rx="6" />
+  <path class="glyph" fill-rule="evenodd" d="M10.5 8h7.25a5.25 5.25 0 0 1 0 10.5H14.5V24h-4V8Zm4 3.5v3.5h2.9a1.75 1.75 0 0 0 0-3.5H14.5Z" />
+</svg>

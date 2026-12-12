@@ -1,0 +1,192 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/* Class-based dark mode, driven by next-themes (attribute="class"). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Hover-capable, desktop-width devices: the work index previews in the rail. */
+@custom-variant hoverable (@media (hover: hover) and (min-width: 64rem));
+
+/* ------------------------------------------------------------------ */
+/* Semantic tokens. Values are audited in DESIGN.md; edit there first. */
+/* ------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+
+  --surface-bg: #f5f4ef;
+  --surface-subtle: #eceae3;
+  --surface-elevated: #ffffff;
+  --line-hairline: #d8d5cc;
+  --line-strong: #b8b4a8;
+  --ink-primary: #141413;
+  --ink-muted: #595751;
+  --brand-accent: #b53d24;
+  --brand-accent-hover: #962f1a;
+  --brand-accent-ink: #faf9f5;
+  --signal-ok: #1f6f4a;
+
+  /* Inner ring colour of the focus ring; overridden on elevated planes. */
+  --ring-offset: var(--surface-bg);
+  /* Drawer elevation shadow (one of three sanctioned alpha uses). */
+  --sheet-shadow: -24px 0 48px -32px rgb(20 20 19 / 0.28);
+  --scrim: rgb(20 20 19 / 0.32);
+
+  /* Sticky header height: two tiers below 768px, one row above. */
+  --header-h: 5.8125rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --header-h: 4.0625rem;
+  }
+}
+
+.dark {
+  color-scheme: dark;
+
+  --surface-bg: #0a0a0b;
+  --surface-subtle: #121214;
+  --surface-elevated: #1a1a1d;
+  --line-hairline: #27272b;
+  --line-strong: #3a3a40;
+  --ink-primary: #f2f1ec;
+  --ink-muted: #b6b4ac;
+  --brand-accent: #e57a52;
+  --brand-accent-hover: #ee8d68;
+  --brand-accent-ink: #0a0a0b;
+  --signal-ok: #58c48b;
+
+  --sheet-shadow: -24px 0 48px -32px rgb(0 0 0 / 0.7);
+  --scrim: rgb(0 0 0 / 0.56);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tailwind v4 theme bridge                                           */
+/* ------------------------------------------------------------------ */
+@theme inline {
+  --color-canvas: var(--surface-bg);
+  --color-subtle: var(--surface-subtle);
+  --color-elevated: var(--surface-elevated);
+  --color-hairline: var(--line-hairline);
+  --color-strong: var(--line-strong);
+  --color-ink: var(--ink-primary);
+  --color-muted: var(--ink-muted);
+  --color-accent: var(--brand-accent);
+  --color-accent-hover: var(--brand-accent-hover);
+  --color-accent-ink: var(--brand-accent-ink);
+  --color-ok: var(--signal-ok);
+  --color-scrim: var(--scrim);
+
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --radius-control: 4px;
+  --radius-panel: 8px;
+  --radius-sheet: 12px;
+
+  --shadow-sheet: var(--sheet-shadow);
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Fluid type scale (375px → 1440px). Registered as font-size tokens so
+   each utility also carries its line-height, tracking and weight. */
+@theme {
+  --text-display: clamp(2.5rem, 1.708rem + 3.38vw, 4.75rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 600;
+
+  --text-h2: clamp(1.75rem, 1.31rem + 1.878vw, 3rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.025em;
+  --text-h2--font-weight: 600;
+
+  --text-h3: clamp(1.25rem, 1.074rem + 0.751vw, 1.75rem);
+  --text-h3--line-height: 1.22;
+  --text-h3--letter-spacing: -0.02em;
+  --text-h3--font-weight: 500;
+
+  --text-lead: clamp(1.125rem, 1.037rem + 0.376vw, 1.375rem);
+  --text-lead--line-height: 1.5;
+  --text-lead--letter-spacing: -0.01em;
+  --text-lead--font-weight: 400;
+
+  --text-body: clamp(1rem, 0.978rem + 0.094vw, 1.062rem);
+  --text-body--line-height: 1.62;
+  --text-body--letter-spacing: -0.005em;
+  --text-body--font-weight: 400;
+
+  --text-ui: clamp(0.812rem, 0.79rem + 0.094vw, 0.875rem);
+  --text-ui--line-height: 1.4;
+  --text-ui--letter-spacing: 0em;
+  --text-ui--font-weight: 500;
+
+  --text-meta: clamp(0.719rem, 0.697rem + 0.094vw, 0.781rem);
+  --text-meta--line-height: 1.4;
+  --text-meta--letter-spacing: 0.04em;
+  --text-meta--font-weight: 400;
+}
+
+/* Mono meta text: JetBrains Mono, numbers that never shiver, no coding ligatures. */
+@utility tabular-meta {
+  font-family: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: no-contextual;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                               */
+/* ------------------------------------------------------------------ */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background-color: var(--surface-bg);
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background-color: var(--surface-bg);
+    color: var(--ink-primary);
+    font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    letter-spacing: var(--text-body--letter-spacing);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--brand-accent);
+    color: var(--brand-accent-ink);
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--ring-offset),
+      0 0 0 4px var(--brand-accent);
+  }
+
+  /* Sections land below the sticky header when reached by anchor. */
+  [id] {
+    scroll-margin-top: calc(var(--header-h) + 1rem);
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
