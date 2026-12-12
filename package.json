@@ -7,6 +7,7 @@
     "build": "npm run check:env && next build",
     "start": "next start",
     "lint": "eslint",
+    "test:unit": "node --import ./tests/unit/register.mjs --conditions=react-server --experimental-transform-types --no-warnings --test \"tests/unit/*.unit.ts\"",
     "check:headers": "node scripts/check-headers.mjs",
     "check:env": "node --conditions=react-server --experimental-strip-types --no-warnings scripts/check-env.mjs"
   },

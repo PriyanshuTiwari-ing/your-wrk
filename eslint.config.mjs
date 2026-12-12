@@ -14,6 +14,7 @@ const PROCESS_ENV_ALLOWED = [
   "lib/telemetry/**",
   "app/api/**",
   "playwright.config.ts", // test runner config, outside the app bundle
+  "tests/unit/**", // unit tests set the environment before importing env.ts
 ];
 
 export default defineConfig([
@@ -50,6 +51,8 @@ export default defineConfig([
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
     },
   },
+  // node:test's describe/it return promises that the runner itself awaits.
+  { files: ["tests/unit/**/*.ts"], rules: { "@typescript-eslint/no-floating-promises": "off" } },
   {
     rules: {
       "no-eval": "error",
