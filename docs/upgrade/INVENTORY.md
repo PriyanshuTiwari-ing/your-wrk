@@ -226,3 +226,14 @@ The old "80 ms LCP" was misleading: Chrome counted the paragraph while it sat in
 **Settled-state check:** the committed reduced-motion baseline passes (10/10), and a temporary motion-enabled spec compared the settled home page against the same baseline images on desktop and Pixel 7 (both pass; the spec was removed). No snapshots were updated.
 
 **Not changed:** below-the-fold sections (`Reveal`) still start at `opacity: 0` until hydration, so they stay blank without JS and could become LCP candidates on very tall viewports. The same CSS approach would fix them.
+
+### Step 2.6 Images
+
+There is one `next/image` usage (`ProjectVisual`), and **no image renders today**: every project's `cover` is `null`, so the SVG diagrams show instead. The code was changed anyway and verified with a temporary 3:2 test image (since removed, along with the temporary data change).
+
+- **Sizing (unchanged, already compliant):** `fill` inside a `relative aspect-[16/10]` frame, `object-cover`. Verified: the `<img>` box equals the frame's inner box and the crop is unchanged (a 3:2 image crops top and bottom).
+- **Priority:** `priority` is deprecated in Next 16, so it is now `preload` plus `fetchPriority="high"`, applied to **one** image only: the standalone case-study page's visual (its hero). It was previously passed to the drawer as well. Verified in the real markup: the page image has `fetchPriority="high"`, no `loading="lazy"` and a matching `<link rel="preload" as="image">`; the drawer image, and all six home images, have none (home images are `loading="lazy"`).
+- **`sizes`:** the single generic value (`(min-width: 1024px) 780px, 100vw`) matched none of the four contexts. `ProjectVisual` now requires a `sizes` prop and exports `VISUAL_SIZES`, derived from measured grid widths (frame width minus its 1px border on each side): drawer, standalone page, index row (below lg, and lg+ on touch), index rail (lg+ with hover).
+- **Verification** (225 checks, fresh browser context for each, DPR 1 and 2, 8 widths from 375 to 1440): `sizes` is within the classic-scrollbar width (about 15 px) of the rendered width in every context, the browser picks the expected srcset file (smallest one at or above the pixels shown), never upscales, and never fetches more than 2x what is needed. CLS stays 0 while images load, and the hidden variant of each frame is not downloaded (one request per visible project, not two).
+- **Browser cache reuse:** if the same image was already loaded at a larger width (for example the home row frame, then opening the drawer), Chrome reuses it instead of fetching the exact-size variant. Observed: the drawer open made 0 new requests. This is expected and harmless.
+- **Not verifiable yet:** real screenshots do not exist. When `public/work/<slug>/` captures are added, keep them 16:10 to avoid cropping, and re-check `sizes` if the layout widths change.

@@ -4,7 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import * as m from "motion/react-m";
 import Link from "next/link";
 import { useState } from "react";
-import { ProjectVisual } from "@/components/ProjectVisual";
+import { ProjectVisual, VISUAL_SIZES } from "@/components/ProjectVisual";
 import { Section } from "@/components/Section";
 import { workSection, type Project } from "@/data/portfolio";
 import { previewPop } from "@/lib/motion";
@@ -37,7 +37,7 @@ export function WorkIndex({ projects, index }: WorkIndexProps) {
           animate={active === project.slug ? "visible" : "hidden"}
           style={{ pointerEvents: "none" }}
         >
-          <ProjectVisual project={project} className="rounded-panel border-0" />
+          <ProjectVisual project={project} sizes={VISUAL_SIZES.rail} className="rounded-panel border-0" />
         </m.div>
       ))}
     </div>
@@ -70,7 +70,7 @@ export function WorkIndex({ projects, index }: WorkIndexProps) {
               className="group relative isolate grid select-none grid-cols-[2.25rem_1fr_auto] gap-x-4 py-7 before:absolute before:inset-y-0 before:-inset-x-4 before:-z-10 before:rounded-control before:bg-subtle before:opacity-0 before:transition-opacity before:duration-[160ms] before:ease-editorial hover:before:opacity-100 active:scale-[0.99] sm:grid-cols-[3rem_1fr_auto]"
             >
               <div className="col-span-3 mb-6 hoverable:hidden">
-                <ProjectVisual project={project} />
+                <ProjectVisual project={project} sizes={VISUAL_SIZES.row} />
               </div>
 
               <span className="tabular-meta text-meta pt-2 text-muted">{pad(i + 1)}</span>

@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { DrawerClose } from "@/components/islands/CaseStudyDrawer";
-import { ProjectVisual } from "@/components/ProjectVisual";
+import { ProjectVisual, VISUAL_SIZES } from "@/components/ProjectVisual";
 import { getNextProject, getProjectIndex, type Project } from "@/data/portfolio";
 import { cn, pad } from "@/lib/utils";
 
@@ -84,7 +84,11 @@ export function CaseStudyContent({ project, variant }: CaseStudyContentProps) {
           ) : null}
         </header>
 
-        <ProjectVisual project={project} priority />
+        <ProjectVisual
+          project={project}
+          sizes={isDrawer ? VISUAL_SIZES.drawer : VISUAL_SIZES.page}
+          priority={!isDrawer}
+        />
 
         <div className="flex flex-col gap-10">
           {beats.map((beat, i) => (

@@ -184,14 +184,37 @@ function Pipeline() {
 
 const visuals = { storefront: Storefront, dashboard: Dashboard, pipeline: Pipeline } as const;
 
+/**
+ * `sizes` for each place a capture is shown, derived from the real grid. Tailwind
+ * breakpoints: sm 640, lg 1024. Container: 1344px max, side padding 20 / 32 / 48px,
+ * 12 columns with 24px gaps (8 columns = 824px and 4 columns = 400px at full width).
+ * The <img> fills a frame with a 1px border on each side, so every value is the
+ * column width minus 2px. Accuracy target is about 16px, the width of a classic
+ * scrollbar, which `sizes` cannot express and which is far smaller than the gap
+ * between srcset steps.
+ */
+export const VISUAL_SIZES = {
+  /** Slide-over: min(100vw, 780px) minus its 1px border and 40 / 64px padding. */
+  drawer: "(min-width: 780px) 713px, (min-width: 640px) calc(100vw - 66px), calc(100vw - 42px)",
+  /** Standalone page: 832px article with 40 / 64px content padding and 66px of frame at sm+. */
+  page: "(min-width: 898px) 766px, (min-width: 640px) calc(100vw - 132px), calc(100vw - 42px)",
+  /** Index row frame below lg (full width) and at lg+ on touch (8 of 12 columns). */
+  row: "(min-width: 1344px) 822px, (min-width: 1024px) calc(66.667vw - 74px), (min-width: 640px) calc(100vw - 66px), calc(100vw - 42px)",
+  /** Index rail preview, lg+ with hover (4 of 12 columns). */
+  rail: "(min-width: 1344px) 398px, calc(33.333vw - 50px)",
+} as const;
+
 type ProjectVisualProps = {
   project: Pick<Project, "title" | "visual" | "cover">;
+  /** Where this frame renders; see VISUAL_SIZES. Only used for real captures. */
+  sizes: string;
+  /** The page's hero image: preloaded and fetched at high priority. Leave false everywhere else. */
   priority?: boolean;
   className?: string;
 };
 
 /** Fixed 16:10 frame: a real capture when `cover` is set, otherwise the diagram. */
-export function ProjectVisual({ project, priority = false, className }: ProjectVisualProps) {
+export function ProjectVisual({ project, sizes, priority = false, className }: ProjectVisualProps) {
   const Diagram = visuals[project.visual];
 
   return (
@@ -206,8 +229,9 @@ export function ProjectVisual({ project, priority = false, className }: ProjectV
           src={project.cover.src}
           alt={project.cover.alt}
           fill
-          sizes="(min-width: 1024px) 780px, 100vw"
-          priority={priority}
+          sizes={sizes}
+          preload={priority}
+          fetchPriority={priority ? "high" : undefined}
           className="object-cover"
         />
       ) : (
