@@ -1,24 +1,23 @@
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { AnchorLink } from "@/components/islands/AnchorLink";
 import { MagneticButton } from "@/components/islands/MagneticButton";
-import { HeroItem, HeroStagger } from "@/components/islands/Reveal";
 import { bookingHref, hero, site } from "@/data/portfolio";
 import { CONTAINER, GRID, cn, pad } from "@/lib/utils";
 
 export function Hero() {
   return (
     <section aria-labelledby="hero-heading" className="pt-20 lg:pt-32">
-      <HeroStagger className={cn(CONTAINER, "flex flex-col gap-12 lg:gap-16")}>
-        <HeroItem>
+      <div className={cn(CONTAINER, "flex flex-col gap-12 lg:gap-16")}>
+        <div className="hero-rise">
           <h1
             id="hero-heading"
             className="text-display text-balance max-w-[18ch] font-display text-ink lg:col-span-10"
           >
             {hero.headline}
           </h1>
-        </HeroItem>
+        </div>
 
-        <HeroItem className={GRID}>
+        <div className={cn(GRID, "hero-rise hero-delay-1")}>
           <div className="flex flex-col gap-3 lg:col-span-4">
             <p className="text-ui flex items-center gap-2 text-ok">
               <span aria-hidden="true" className="size-2 rounded-full bg-ok" />
@@ -46,9 +45,9 @@ export function Hero() {
               </AnchorLink>
             </div>
           </div>
-        </HeroItem>
+        </div>
 
-        <HeroItem className="pb-14 lg:pb-24">
+        <div className="hero-reveal hero-delay-2 pb-14 lg:pb-24">
           <ul
             role="list"
             className="grid grid-cols-2 gap-x-6 gap-y-5 border-t border-hairline pt-6 md:grid-cols-4"
@@ -60,8 +59,8 @@ export function Hero() {
               </li>
             ))}
           </ul>
-        </HeroItem>
-      </HeroStagger>
+        </div>
+      </div>
     </section>
   );
 }

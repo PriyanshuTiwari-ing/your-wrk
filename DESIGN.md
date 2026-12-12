@@ -69,7 +69,7 @@ Loaded via `next/font/google` (`subsets: ["latin"]`, `display: "swap"`), so ther
 
 | Moment | Spec |
 |---|---|
-| Hero mount | 0.58s, y 16→0, opacity 0→1, stagger 0.06, ≤4 children |
+| Hero mount | CSS keyframes from first paint (no JS): 0.58s, y 16→0, stagger 0.06. The heading and positioning paragraph (LCP candidates) only rise and are never transparent; the focus strip also fades 0→1. Reduced motion: strip fades 180ms, the rest static |
 | Section entrance | `whileInView`, once, amount 0.15, 0.52s, y 14→0, per group (not per sentence) |
 | Drawer | enter 460ms x 100%→0 · exit 300ms · scrim 200ms opacity |
 | Hover | 160ms, behind `@media (hover: hover)`; row arrow translates (2px, −2px) |

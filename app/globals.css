@@ -129,6 +129,69 @@
   --text-meta--font-weight: 400;
 }
 
+/* ------------------------------------------------------------------ */
+/* Hero entrance. Pure CSS, so it runs from first paint instead of    */
+/* after hydration. Timing mirrors DESIGN.md: 580ms, y 16 -> 0,       */
+/* 60ms stagger, the editorial ease. `from`-only keyframes animate to */
+/* the element's natural state. The heading and the positioning      */
+/* paragraph (the LCP candidates) only rise: they are never           */
+/* transparent. The decorative focus strip fades and rises.           */
+/* ------------------------------------------------------------------ */
+@keyframes hero-rise {
+  from {
+    transform: translateY(16px);
+  }
+}
+
+@keyframes hero-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@layer components {
+  .hero-rise,
+  .hero-reveal {
+    animation-duration: 580ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: backwards;
+  }
+
+  .hero-rise {
+    animation-name: hero-rise;
+  }
+
+  .hero-reveal {
+    animation-name: hero-reveal;
+  }
+
+  .hero-delay-1 {
+    animation-delay: 60ms;
+  }
+
+  .hero-delay-2 {
+    animation-delay: 120ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise {
+    animation: none;
+  }
+
+  .hero-reveal {
+    animation-name: hero-fade;
+    animation-duration: 180ms;
+  }
+}
+
 /* Mono meta text: JetBrains Mono, numbers that never shiver, no coding ligatures. */
 @utility tabular-meta {
   font-family: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;

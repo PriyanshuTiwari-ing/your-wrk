@@ -4,28 +4,12 @@ import type { Transition, Variants } from "motion/react";
 export const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
 
 export const DURATION = {
-  hero: 0.58,
   section: 0.52,
   drawerIn: 0.46,
   drawerOut: 0.3,
   scrim: 0.2,
   preview: 0.2,
 } as const;
-
-/** Hero: one calm staggered reveal on mount (max 4 children). */
-export const heroContainer: Variants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.06 } },
-};
-
-export const heroItem: Variants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: DURATION.hero, ease: EDITORIAL_EASE },
-  },
-};
 
 /** Below-the-fold section groups. */
 export const sectionReveal: Variants = {

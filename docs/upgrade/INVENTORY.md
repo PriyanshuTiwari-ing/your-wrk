@@ -194,3 +194,35 @@ The async variant is larger (+8 KB from chunk overhead) and slower: the waterfal
 **Related, not changed here:** the hero heading starts at `opacity: 0` (server HTML) and is only revealed after hydration, about 2.9 s on slow-4G/4x CPU, which conflicts with the plan's rule 2 (never start the LCP element at opacity 0). That is a separate step, and it is the precondition for switching to the async loader.
 
 `prefers-reduced-motion` is read once on load: toggling it at runtime does not mount or unmount Lenis (existing behaviour of Motion's `useReducedMotion`).
+
+### Step 2.5 Animation audit
+
+**Part 1: layout-property animations. None found, no code change.** Three independent measures over a full interaction script (load, scroll reveals, row hover, press, drawer open/scroll/next/close, theme toggle, anchor nav, copy), run before and after the change:
+
+| Source | What animates |
+|---|---|
+| Computed `transition-property` (non-zero duration) | colours (paint-only), `transform`, `translate`, `scale`, `rotate` |
+| Inline styles written at runtime (MutationObserver) | `opacity`, `transform` (plus `color-scheme`, `pointer-events`, and the non-animated `display` and `overflow`: Activity hiding a route, and the drawer's scroll lock) |
+| Running animations (`getAnimations()` keyframes) | `opacity`, `transform`, `translate`, colours |
+
+The source scan agrees: no `transition-all`, no arbitrary transition lists, and Motion variants only name `opacity`, `x`, `y`, `scale`. Hover colour transitions are paint-only and are specified in DESIGN.md, so they stay.
+
+**Part 2: the hero started at `opacity: 0` and waited for hydration.** The reveal ran through Motion, so the server HTML shipped the hero invisible and it only appeared after JS loaded and hydrated (and never without JS). It is now pure CSS (`hero-rise`, `hero-reveal`, `hero-fade` in `app/globals.css`), running from first paint with the same timing (580 ms, y 16 to 0, 60 ms stagger, same ease):
+
+- The heading and the positioning paragraph **only rise and are never transparent**. The paragraph is what Chrome reports as the LCP element on mobile (the heading on desktop), so rule 2 applies to both.
+- The decorative focus strip still fades and rises.
+- Reduced motion: the strip fades in 180 ms, the rest is static (previously every hero item faded).
+- `HeroStagger`, `HeroItem`, `heroContainer`, `heroItem` and `DURATION.hero` were removed as dead code; the hero is now plain server markup with one less client island. DESIGN.md's "Hero mount" row is updated.
+
+| Mobile viewport, median of 7 | before | after |
+|---|---|---|
+| Heading fully visible, unthrottled | 551 ms | **74 ms** |
+| Heading fully visible, slow-4G + 4x CPU | 2872 ms | **716 ms** |
+| Reported LCP (unthrottled / throttled) | 80 / 760 ms | 84 / 780 ms |
+| JS transferred | 205.9 KB | 205.8 KB |
+
+The old "80 ms LCP" was misleading: Chrome counted the paragraph while it sat invisible inside an opacity-0 wrapper. A first attempt that left the paragraph fading from 0 made the reported LCP worse (728 ms), which is how this was found; the shipped version starts it visible, so reported LCP equals FCP and the text really is visible then. With JavaScript disabled the hero is now fully visible.
+
+**Settled-state check:** the committed reduced-motion baseline passes (10/10), and a temporary motion-enabled spec compared the settled home page against the same baseline images on desktop and Pixel 7 (both pass; the spec was removed). No snapshots were updated.
+
+**Not changed:** below-the-fold sections (`Reveal`) still start at `opacity: 0` until hydration, so they stay blank without JS and could become LCP candidates on very tall viewports. The same CSS approach would fix them.
