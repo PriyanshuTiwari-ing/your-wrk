@@ -332,3 +332,23 @@ Decisions:
 - Redis client creation moved from `rate-limit.ts` into a shared `lib/redis.ts` (`getRedis()`, no SDK retries). The rate limiter still fails open when it is null; the salt fails closed.
 
 Verified: 27 checks against the mock (command shape `SET ... NX EX 172800`, 25 concurrent first-callers all returning one identical salt with one value stored, TTL guarantees, expiry, 10 invalid `day` strings, 28 days giving 28 distinct salts, no salt in logs) plus the unconfigured, refused, hanging (null after 520 ms), HTTP 500 and foreign-value scenarios. The rate-limit suite still passes 40 of 40. A mock was used because real Upstash is not reachable from this environment, so it has not been run against the real service.
+
+### Step 3.3 Collector
+
+`app/api/collect/route.ts` (POST) with pure helpers in `lib/telemetry/collect.ts`. Analytics is still off by default: with `ANALYTICS_ENABLED` not `1` the route returns 204 before parsing anything and makes no Redis calls. A 204 with no recording also results from `Sec-GPC: 1`, or a user agent matching `/bot|crawl|spider|headless|lighthouse/i`, or when Redis/`SITE_HOST` is unavailable (fail closed, via `dailySalt` returning null).
+
+Body: `z.strictObject({ p: string <= 200 matching /^[\w\-/.~%]*$/, r: referrer host <= 100, optional })`, checked with the Phase 1 helpers (`assertSameOrigin`, then `parseJson`): 415 wrong content type, 413 over 16 KB, 400 bad JSON, 422 schema failure, 403 cross-origin or missing `Origin`, each as `{ error: code }`. Visitor = `base64url(SHA-256(salt|SITE_HOST|ip|ua)).slice(0, 16)`, with the IP from the same `x-real-ip` / `x-forwarded-for` rule as the rate limiter. One pipeline writes `HINCRBY pv:<day> <path> 1`, `PFADD uv:<day>:<path> <visitor>`, `HINCRBY ref:<day> <host> 1` (only for an external referrer) and an `EXPIRE` of 400 days (34,560,000 s) on every key touched. `<day>` is the UTC day, the same one the salt uses. `/api/collect` was already routed to the beacon rate limiter by `proxy.ts`.
+
+**The key templates were cut off in the request, so these are assumptions:** `pv:<day>` (hash, field = path), `uv:<day>:<path>` (one HyperLogLog per path and day; a site-wide unique count is `PFCOUNT` over the day's `uv:` keys, which unions them) and `ref:<day>` (hash, field = referrer host).
+
+Decisions beyond the literal spec, each to protect the data:
+- **`p` is normalised to a real page.** It is client-controlled, so as written anyone could create unlimited hash fields and `uv:` keys, or put an identifier in a path. It is decoded, lower-cased, stripped of a trailing slash, and anything that is not `/` or `/work/<known slug>` is stored as `/other`. This also bounds the key space to 5 `uv:` keys per day.
+- **`r` must be a host** (`[a-z0-9.-]`, no scheme, path, port or query), so a full referrer cannot be stored by mistake. It is lower-cased, `www.` is stripped, and the site's own host is not counted.
+- **`env.ts`**: `ANALYTICS_ENABLED=1` now requires `SITE_HOST` and the Upstash variables, so switching analytics on without somewhere to count fails the build instead of silently doing nothing.
+- A Redis write failure returns 204 and logs one warning, never a 500.
+
+**Privacy sweep** (41 beacons with distinct IPs and user agents, including an `x-forwarded-for` one, then every stored key and value inspected, plus the server logs): no IP, no user agent text, no visitor hash outside the HyperLogLog, no query string, fragment or scheme; stored data is only integer counts, referrer host names and the salt; every counter key has the 400-day TTL and the salt at most 48 h. The hashes I computed independently with Node's `crypto` from the stored salt are exactly what the HyperLogLog received, so the formula matches the spec.
+
+Verified: 62 checks against the real Next server with a mock Redis, covering the early-outs (7 bot UAs, GPC), exactly what is written, one counters pipeline, counting semantics (same visitor 3x gives 3 views and 1 unique; different UA or IP gives 3 uniques), 18 validation and status cases, and Redis failure. The rate-limit suite still passes 40 of 40. **Caveats:** the mock's HyperLogLog keeps its elements in a set so it can count, whereas real Redis stores only hashed register bits, so that part of the sweep covers everything except HLL contents; nothing has run against real Upstash; the server-side half exists but nothing sends beacons yet (no client script).
+
+**Open point for the legal review:** the visitor hash is computed from IP and user agent, so processing still touches personal data momentarily even though nothing identifying is stored. Whether that falls under ePrivacy Art. 5(3) is the question the `ANALYTICS_ENABLED` gate exists for.

@@ -1,0 +1,76 @@
+import { z } from "zod";
+import { env } from "@/env";
+import { getRedis } from "@/lib/redis";
+import { clientIp } from "@/lib/security/client-key";
+import { HttpError, assertSameOrigin, parseJson } from "@/lib/security/request";
+import { BOT_UA, COUNTER_TTL_SECONDS, keys, normalizePath, referrerHost, visitorHash } from "@/lib/telemetry/collect";
+import { dailySalt, utcDay } from "@/lib/telemetry/salt";
+
+/**
+ * Cookieless, IP-free page-view counter. Stores only aggregate counts: page
+ * views per path, unique visitors per path (HyperLogLog) and referrer hosts.
+ * Never stored: IP, user agent, the visitor hash (outside the HyperLogLog), a
+ * query string, or a full referrer.
+ */
+const bodySchema = z.strictObject({
+  p: z.string().max(200).regex(/^[\w\-/.~%]*$/),
+  r: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i)
+    .optional(),
+});
+
+const NO_STORE = { "Cache-Control": "no-store" };
+const noContent = () => new Response(null, { status: 204, headers: NO_STORE });
+
+let warned = false;
+function warnOnce(message: string) {
+  if (warned) return;
+  warned = true;
+  console.warn(`collect: ${message}`);
+}
+
+export async function POST(request: Request) {
+  const ua = request.headers.get("user-agent") ?? "";
+  if (env.ANALYTICS_ENABLED !== "1" || request.headers.get("sec-gpc") === "1" || BOT_UA.test(ua)) {
+    return noContent();
+  }
+
+  try {
+    assertSameOrigin(request);
+    const body = await parseJson(request, bodySchema);
+
+    const siteHost = env.SITE_HOST;
+    const redis = getRedis();
+    const day = utcDay();
+    const salt = redis && siteHost ? await dailySalt(day) : null;
+    if (!redis || !siteHost || !salt) return noContent(); // fail closed: record nothing
+
+    const path = normalizePath(body.p);
+    const referrer = referrerHost(body.r, siteHost);
+    const visitor = await visitorHash(salt, siteHost, clientIp(request.headers), ua);
+
+    const pageViews = keys.pageViews(day);
+    const uniques = keys.uniques(day, path);
+    const pipeline = redis.pipeline().hincrby(pageViews, path, 1).pfadd(uniques, visitor);
+    pipeline.expire(pageViews, COUNTER_TTL_SECONDS).expire(uniques, COUNTER_TTL_SECONDS);
+    if (referrer) {
+      const referrers = keys.referrers(day);
+      pipeline.hincrby(referrers, referrer, 1).expire(referrers, COUNTER_TTL_SECONDS);
+    }
+
+    try {
+      await pipeline.exec();
+    } catch {
+      warnOnce("Redis write failed; nothing recorded");
+    }
+    return noContent();
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return Response.json({ error: error.code }, { status: error.status, headers: NO_STORE });
+    }
+    warnOnce("unexpected error");
+    return Response.json({ error: "internal" }, { status: 500, headers: NO_STORE });
+  }
+}
