@@ -430,3 +430,13 @@ Decisions:
 - The theme toggle writes `theme` to localStorage only after a click, so the pages pass on load. Using the toggle is outside this test.
 
 Verified: 12/12 (6 tests × 2 projects) on the default build and on the analytics-on build; the full suite is 44/44; tsc, lint and build clean. The `.next` directory was rebuilt with the default settings afterwards.
+
+## Phase 4
+
+### Steps 4.1–4.2: shader accent, skipped
+
+The plan makes the shader optional ("only where the design has a slot for it, otherwise skip 4.1–4.2"). The design has no slot for it, and adding one would break two written rules:
+- `DESIGN.md`: "Depth comes from three solid planes plus 1px hairlines. No gradients, glows, orbs…". The required CSS-gradient poster is itself a gradient.
+- `.claude/skills/studio-portfolio-craft/SKILL.md` ban 1: gradients and glowing or blurred orbs.
+
+No page has a reserved visual area for a decorative canvas either; the hero and project visuals are typed content slots. So `@webgpu/types`, `ShaderAccent`, `shader.worker.ts` and the "Pause motion" toggle (which only exists for the shader) were not added. If a shader slot is wanted later, `DESIGN.md` and the skill need changing first, and the plan's gate (reduced motion, save-data, device memory, OffscreenCanvas) can be used as written.
