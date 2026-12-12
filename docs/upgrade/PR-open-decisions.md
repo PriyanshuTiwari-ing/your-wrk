@@ -1,0 +1,16 @@
+# Open decisions (for the PR description)
+
+None of these is decided in code. Each needs an owner's answer before the PR merges or the site goes live.
+
+## 1. CSP: static SRI vs `'unsafe-inline'`
+Report-only today; enforcing it would break the site (71 distinct inline-script hashes across 5 routes, 56 of them on a single route). Data, options and a recommendation are in [`ADR-csp.md`](ADR-csp.md). The 4.6 CSP test is parked until this is decided.
+
+## 2. `ANALYTICS_ENABLED=1` only after the legal review
+The default is `0`, and `env.ts` rejects `1` without `SITE_HOST` and the Upstash variables. With the flag off: the collector and RUM endpoints return 204 and do nothing, the client reporter is not rendered, and the web-vitals code is never downloaded. Do not set it in any environment until the EU legal review has confirmed the ePrivacy Art. 5(3) position (EDPB Guidelines 2/2023). For that review: the design stores no IP, user agent, query string or full referrer; the daily salt lives at most 48 h; counters expire after 400 days; Sec-GPC is honoured. The theme toggle's `localStorage` write (user-initiated) is the one browser-storage use and should be on the review's list. All telemetry testing so far used a mock Redis, never real Upstash.
+
+## 3. AI crawler policy in `robots.ts`
+Thirteen AI crawlers are named explicitly and currently **allowed** (everything except `/api/`). This is the default, marked `// DECISION` in `app/robots.ts`. Allow or opt out per crawler (training vs search vs user-triggered fetch) is a business decision. `robots.txt` is a request, not access control.
+
+## Also open (not in the list above)
+- `site.url` is still the placeholder `https://savriol.com`; canonicals, the sitemap and JSON-LD use it.
+- All three projects are `sample: true`, so no project page emits `CreativeWork` JSON-LD.
