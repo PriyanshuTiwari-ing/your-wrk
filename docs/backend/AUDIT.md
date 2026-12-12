@@ -157,3 +157,36 @@ Every server-side helper above moved into `server/**` with `git mv` (history fol
 - `next.config.ts` imports `csp` and `headers` from `./server/security/*` directly. It runs outside Next's alias resolution, so it cannot use a shim.
 - `eslint.config.mjs`: a `server/**` block forbids `process.env` with the message "Use getEnv()". The old exemptions for `lib/security`, `lib/telemetry` and `app/api` are removed (lint stays clean, which confirms nothing there read `process.env`).
 - `tests/unit/hooks.mjs` mocks Redis at its new path, `@/server/db/redis`.
+
+## Pinned versions (sub-step 1.1)
+
+Chosen on **2026-12-12** with `npm view <pkg> version` and `npm view <pkg> dist-tags`. Each is the registry's `latest` tag, and I cross-checked that it is also the highest stable semver (no `-rc`, `-beta`, `-alpha` or canary). All are installed with `--save-exact`, so `package.json` has no `^` or `~` on them.
+
+| Package | Pinned | Kind | Published | Age on 2026-12-12 |
+|---|---|---|---|---|
+| `drizzle-orm` | 0.45.4 | dependency | 2026-10-08 | 65 days |
+| `drizzle-kit` | 0.31.11 | devDependency | 2026-09-21 | 82 days |
+| `@neondatabase/serverless` | 1.2.2 | dependency | 2026-11-27 | 15 days |
+| `ws` | 8.23.2 | dependency | 2026-12-09 | 3 days |
+| `bufferutil` | 4.2.0 | dependency | 2026-11-07 | 35 days |
+| `@types/ws` | 8.18.2 | devDependency | 2026-09-29 | 74 days |
+| `pg` | 8.23.1 | dependency | 2026-09-30 | 73 days |
+| `@types/pg` | 8.23.1 | devDependency | 2026-08-17 | 117 days |
+
+**Cooldown.** `.npmrc` sets `min-release-age=1`, but npm 10.9.9 ignores that setting (it needs npm 11.10 or later), so I checked the publish dates by hand. Every pinned version is at least 3 days old.
+
+**drizzle-orm is on 0.x, not 1.x.** Its `latest` tag is 0.45.4. The 1.0 line exists only under the `beta` (`1.0.0-beta.22`) and `rc` (`1.0.0-rc.6`) tags, so there is no stable 1.x to choose between, and the plan's "stop and ask which major" condition did not apply. `drizzle-kit` follows the same pattern: `latest` is 0.31.11 and `rc` is 1.0.0-rc.6. Revisit when 1.0 becomes stable.
+
+**`pg` is a regular dependency**, as the step says, although only tests and admin scripts use it. It can move to devDependencies if nothing at runtime ends up importing it.
+
+**`bufferutil` and `ignore-scripts=true`.** `.npmrc` disables install scripts, and `bufferutil` normally compiles a native addon on install. It ships prebuilt binaries, and `node-gyp-build` resolves the one for this platform at load time (checked: `mask` and `unmask` load, prebuild found), so no script is needed. If a platform has no prebuild, `ws` falls back to plain JavaScript.
+
+### Known advisory (not fixed, by decision)
+
+`npm audit` reports **4 moderate** findings, all one advisory: [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99), esbuild `<=0.24.2`, where esbuild's *development server* lets any website send requests to it and read the responses. The path is `drizzle-kit@0.31.11` → `@esbuild-kit/esm-loader` → `@esbuild-kit/core-utils` → `esbuild@0.18.20`.
+
+- **Why it does not apply here:** `drizzle-kit` is a devDependency, a CLI that runs only on a developer machine or in CI. The vulnerable feature is esbuild's `serve` API, and nothing in that chain calls it: `@esbuild-kit/core-utils` uses only `build`, `transform` and `transformSync` (checked in `node_modules`), and `drizzle-kit`'s own bundle has no `serve` call. It is not part of the deployed app.
+- **CI is unaffected:** the gate is `npm audit --audit-level=high`, which still exits 0. Before this step `npm audit` reported 0 findings, so this is a change worth knowing about.
+- **Why not `npm audit fix --force`:** it proposes `drizzle-kit@0.18.1`, a downgrade of 13 minor versions, which is not a fix.
+- **Why not an `overrides` entry:** forcing a newer esbuild under `@esbuild-kit/core-utils` would silently change dev-tooling behaviour, and it cannot be tested until a schema and `drizzle.config.ts` exist (1.2 onward). It remains an option if the finding must go away before then.
+- **Upstream fix:** `drizzle-kit@1.0.0-rc.6` lists no runtime dependencies, so the chain should disappear when 1.0 is stable.

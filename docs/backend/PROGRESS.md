@@ -16,7 +16,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 
 ## Phase 1 — Schema, migrations, database roles, real RLS, seed, rollback
 
-- [ ] 1.1
+- [x] 1.1 Install and pin database dependencies — commit: `chore(db): pin drizzle, neon driver and tooling` (drizzle-orm 0.45.4 and drizzle-kit 0.31.11: latest stable is 0.x, 1.0 is still rc; one moderate dev-only esbuild advisory recorded in `AUDIT.md`)
 - [ ] 1.2
 - [ ] 1.3
 - [ ] 1.4
