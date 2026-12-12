@@ -3,6 +3,7 @@
 import { ReactLenis, type LenisRef } from "lenis/react";
 import { cancelFrame, frame, useReducedMotion, type FrameData } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
+import { AnchorFocus } from "./anchor-focus";
 
 /**
  * One RAF for everything: Lenis is stepped from Motion's `setup` phase, which
@@ -37,10 +38,11 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
             lerp: 0.085,
             smoothWheel: true,
             syncTouch: false, // keep native iOS momentum
-            anchors: true,
+            anchors: false, // AnchorFocus owns in-page links (scroll, focus, history)
           }}
         />
       )}
+      <AnchorFocus />
       {children}
     </>
   );

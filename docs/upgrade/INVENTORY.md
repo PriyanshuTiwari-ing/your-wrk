@@ -440,3 +440,26 @@ The plan makes the shader optional ("only where the design has a slot for it, ot
 - `.claude/skills/studio-portfolio-craft/SKILL.md` ban 1: gradients and glowing or blurred orbs.
 
 No page has a reserved visual area for a decorative canvas either; the hero and project visuals are typed content slots. So `@webgpu/types`, `ShaderAccent`, `shader.worker.ts` and the "Pause motion" toggle (which only exists for the shader) were not added. If a shader slot is wanted later, `DESIGN.md` and the skill need changing first, and the plan's gate (reduced motion, save-data, device memory, OffscreenCanvas) can be used as written.
+
+### Step 4.3: global a11y CSS (conflicts with existing code, resolved without rewriting it)
+
+The skip link, `<main id="main">`, a reduced-motion block for the hero, a focus ring and `[id] { scroll-margin-top }` already existed, so the four requested rules were adapted, not pasted:
+- **`:focus-visible { outline: 2px solid currentColor }` was not added.** The design's focus ring is a two-part `box-shadow` (`DESIGN.md`); an outline on top would draw a second ring. Instead the existing rule's `outline: none` became `outline: 2px solid transparent; outline-offset: 3px`: unchanged on screen, but in forced-colors (Windows High Contrast) the box-shadow is removed and this outline is painted in a system colour. Measured with Playwright forced-colors emulation.
+- **`html { scroll-padding-top }` was not added.** Every `[id]` already has `scroll-margin-top: header + 1rem`, and padding plus margin stack, which would double the anchor offset.
+- **`.skip-link` CSS was not added.** The existing "Skip to content" link is token-styled with Tailwind classes (hidden by `-translate-y-20`, shown on focus), so a second class would fight it. No second link was added.
+- **Added:** `tabIndex={-1}` on the existing `<main id="main">` (so the skip link actually moves focus), `#main:focus-visible` with no ring (a ring around the whole page is noise), and the requested global reduced-motion block (0.01 ms, one iteration). It sits after the hero's own reduced-motion rules; their `animation-name`/`animation: none` still apply.
+
+Verified: Tab → "Skip to content" on screen with ring; Enter → focus on `main`, no ring; forced-colors outline painted; with `prefers-reduced-motion` no element has an animation or transition over 0.01 ms; Playwright 44/44.
+
+### Step 4.2 (focus management with Lenis)
+
+`components/islands/anchor-focus.tsx` (the shader step numbers are unused, so this is the plan's 4.2 as sent): `AnchorFocus` (document click listener for `a[href^="#"]`, skipping modified, non-primary, `target`, `download` and unknown-id clicks) and an exported `goToAnchor(lenis, target)`. Mounted inside `SmoothScroll`. `--header-h-px` (93px / 65px, same breakpoint as `--header-h`) was added to `globals.css`; the header itself is unchanged.
+
+Deviations from the literal spec, each to keep behaviour identical:
+- **Offset.** Lenis already subtracts the target's `scroll-margin-top` (header + 1rem), so a plain `-headerHeightPx` landed 81 px too low (measured: target top 146 px instead of 81 px). The offset is `-max(0, header − scroll-margin)`, which is 0 here and still correct if a target has no margin.
+- **History is pushed at the click, not in `onComplete`.** The old code did that, and waiting broke "click then Back" mid-glide (Back left the page: measured) and would never record the hash if the user interrupts the scroll. Focus still waits for `onComplete`.
+- **Existing `AnchorLink`** (header and hero links are `/#id`, which the `a[href^="#"]` selector cannot match) now calls `goToAnchor`, so those links also get focus management. It no longer needs Lenis: without it (reduced motion) it uses `scrollIntoView` + focus instead of a plain Next navigation.
+- **Lenis `anchors: true` turned off**, so Lenis does not also handle `#` links.
+- The skip link (`#main`) now goes through this path as well: scrolls to the top, focuses `main`.
+
+Verified in a real browser (desktop, mobile 390 px, reduced motion): focus lands on the target, `tabindex="-1"` set, hash and one history entry added, clicking the same link twice adds none, target sits just under the header (81 px desktop, 109 px mobile, same as before); ctrl-click, `target=_blank` and unknown ids are left alone; the earlier anchor-scroll suite matches its baseline for every scenario (final positions, no reversals, history entries). Playwright 44/44; tsc, lint, build clean.

@@ -33,11 +33,14 @@
 
   /* Sticky header height: two tiers below 768px, one row above. */
   --header-h: 5.8125rem;
+  /* The same height in px for scripts (AnchorFocus). Keep in step with --header-h. */
+  --header-h-px: 93px;
 }
 
 @media (min-width: 48rem) {
   :root {
     --header-h: 4.0625rem;
+    --header-h-px: 65px;
   }
 }
 
