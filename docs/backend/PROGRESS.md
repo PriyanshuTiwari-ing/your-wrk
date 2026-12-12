@@ -8,7 +8,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 
 - [x] 0.1 Backend audit (read-only) — commit: `docs(backend): audit existing backend and add progress tracker`
 - [x] 0.2 Feature branch and green baseline — commit: `docs(backend): record pre-existing baseline`
-- [ ] 0.3
+- [x] 0.3 Project memory and loop-safe hooks — commit: `chore(claude): add project rules and loop-safe guard hooks` (both hooks registered: the baseline has no `tsc` errors)
 - [ ] 0.4
 - [ ] 0.5
 - [ ] 0.6
