@@ -369,3 +369,21 @@ Decisions beyond the literal spec:
 Verified against the real server with a mock Redis (49 checks): off by default; early-outs; `application/json` and `text/plain;charset=UTF-8` (what `sendBeacon` sends) both accepted; exactly one log line per metric with exactly the expected keys; 10 metrics logged, 11 rejected; the 8,192-byte boundary accepted and 8,193 rejected; 22 rejection cases log nothing; and a sweep of the output: no IP, no user agent, every line single-line valid JSON, control characters and an encoded newline cannot reach the log. The collector suite still passes 62 of 62.
 
 **Not yet:** nothing sends beacons (no client script), and what consumes these log lines depends on the host.
+
+## Step 3.5: client telemetry
+
+`lib/telemetry/rum.ts` (plain module, no `'use client'`) queues Core Web Vitals from `web-vitals/attribution` in the compact shape `{ n, v, r, id, nt, p }` (CLS rounded to 3 decimals, everything else whole numbers) plus attribution per metric (INP, LCP, CLS only; strings cut to 120/200 characters and stripped of control characters). It flushes on `visibilitychange` to hidden and on `pagehide` with `sendBeacon`, falling back to a `keepalive` fetch. `trackPageview()` sends `{ p, r }` to `/api/collect`. `components/islands/RumReporter.tsx` imports the module after the window `load` event, starts it once, and counts one page view per pathname change.
+
+Decisions and assumptions:
+- **The 3.4 route contract changed.** 3.4 guessed Web Vitals' long names; the route now validates the compact keys from this step as a discriminated union on `n`. The collector is unchanged.
+- **Island file is `RumReporter.tsx`**, PascalCase like the other islands, not the plan's kebab-case name.
+- **Longest-script keys** (`longestScriptSourceURL`, `longestScriptInvoker`) are my names; the plan only gave the source fields. Script URLs lose query and fragment; cross-origin ones keep host and path.
+- **Collector stays JSON-only**, so the page view goes as a typed `application/json` Blob; RUM batches go as `text/plain` strings.
+- **Mounted only when `ANALYTICS_ENABLED=1` at build time** (pages are static, so the flag is baked in). With it off the web-vitals chunk is never requested. Global Privacy Control skips the download as well.
+- **`p` is the pathname when the metric is reported**, so CLS/INP after a drawer navigation carry the drawer's path. Opening and closing the drawer each count as a page view.
+- **Referrer** is sent as a bare lower-case host, only on the first page view, and omitted when it equals the site host.
+- **No cookies, localStorage, sessionStorage, IndexedDB or Cache storage** are used by this code. The theme toggle's existing `theme` localStorage write is user-initiated and predates this phase; flagging it for the legal review.
+
+Verified (mocks only, real Upstash is unreachable here): 40/40 unit checks (rounding, attribution, truncation, paths, referrer, chunking); 63/63 RUM route checks; 31/31 real-browser checks on the ON build (one `{p,r}` beacon, no RUM before hide, page views `/` → `/work/editorial-storefront` → `/`, empty storage and cookie jar, batches ≤10 and ≤8 KB, Redis counters, GPC sends nothing and downloads nothing, bot UA records nothing) and OFF build (nothing sent, chunk never fetched). Playwright 32/32 on the default build.
+
+Limits of the test: Playwright cannot read Blob beacon bodies, so bodies were recorded by wrapping `sendBeacon` in the page, while method and content type were checked on the wire. The hide was a synthetic `visibilitychange`, not a real navigation (Playwright does not report beacons sent during unload); the `pagehide` listener shares the same `flush`.

@@ -3,9 +3,11 @@ import localFont from "next/font/local";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { MotionProvider } from "@/components/islands/MotionProvider";
+import { RumReporter } from "@/components/islands/RumReporter";
 import { SmoothScroll } from "@/components/islands/SmoothScroll";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { site } from "@/data/portfolio";
+import { env } from "@/env";
 import "./globals.css";
 
 /**
@@ -85,6 +87,7 @@ export default function RootLayout({ children, drawer }: LayoutProps<"/">) {
                 <Header />
                 <main id="main" className="flex-1">
                   {children}
+                  {env.ANALYTICS_ENABLED === "1" ? <RumReporter /> : null}
                 </main>
                 <Footer />
               </div>
