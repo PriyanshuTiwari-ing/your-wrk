@@ -264,3 +264,16 @@ There is one `next/image` usage (`ProjectVisual`), and **no image renders today*
 Unthrottled CLS is 0.0000 in both. Worst case is 0.0033 against the project target of CLS < 0.1, so the "CLS test fails, use `optional`" condition was **not met**, and `optional` was tried and rejected: it cut late-font CLS to 0 in most cases, but on routes without a font preload the font is not used at all for that view. `/` and `/work/*` get preloads through a `Link:` response header; the 404 response has none, so its heading rendered in the fallback face (2 of 10 baseline shots failed by 23 to 37 thousand pixels). The remaining shift is the positioning paragraph rewrapping: it is capped at `max-w-[60ch]` and `ch` is font-dependent. That measure is in the design spec, so it was left alone.
 
 **Not verified:** real Windows/macOS/Android font fallback behaviour (the "Arial" used in testing was Liberation Sans, which is metric-compatible by design). Android has no Arial, so there the fallback adjustment is a no-op.
+
+### Step 2.8 CLS test (part 1)
+
+`tests/quality.spec.ts`, run for every route in `tests/routes.ts` (now shared with `tests/visual.spec.ts`) on both device projects. The test as specified: a `PerformanceObserver` on `layout-shift` (`buffered: true`, ignoring `hadRecentInput`) added in an init script, `goto(..., { waitUntil: "networkidle" })`, `mouse.wheel(0, 4000)`, wait 1500 ms, expect the sum `toBe(0)`.
+
+Two companions were added, because the specified sequence alone leaves gaps (found by probing it):
+
+- **Scrolled to the bottom.** A single `wheel(0, 4000)` stops at about 1,524 px on the Pixel 7 emulation (26% of the 5,878 px home page); on desktop it reaches the bottom. The extra test keeps wheeling until the real bottom and asserts it got there before checking CLS, so every below-the-fold section is covered. CLS is 0 there on both projects.
+- **Observer self-check.** Injects a 160 px visible shift (with `overflow-anchor: none`, since Chrome's scroll anchoring hides shifts above the viewport) and expects CLS > 0, so the zero-checks cannot pass because the observer is broken. It must be a visible shift: a first control that injected content above the viewport read 0 on mobile.
+
+Result: 22 quality tests pass, 66 of 66 across three repeats, and the 10 visual tests still pass.
+
+**Environment note:** CLS is exactly 0 on a fast local server. As found in step 2.7, on a machine that has Arial and a slow font fetch, a late font swap can add up to about 0.007, so a strict `toBe(0)` could flake under heavy network throttling (not an issue against `next start` on localhost).
