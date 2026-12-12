@@ -190,3 +190,35 @@ Chosen on **2026-12-12** with `npm view <pkg> version` and `npm view <pkg> dist-
 - **Why not `npm audit fix --force`:** it proposes `drizzle-kit@0.18.1`, a downgrade of 13 minor versions, which is not a fix.
 - **Why not an `overrides` entry:** forcing a newer esbuild under `@esbuild-kit/core-utils` would silently change dev-tooling behaviour, and it cannot be tested until a schema and `drizzle.config.ts` exist (1.2 onward). It remains an option if the finding must go away before then.
 - **Upstream fix:** `drizzle-kit@1.0.0-rc.6` lists no runtime dependencies, so the chain should disappear when 1.0 is stable.
+
+## Database access layer (sub-step 1.2)
+
+| File | Role |
+|---|---|
+| `server/db/client.ts` | The only place that creates connections: `appPool` (`DATABASE_URL`, login role `savriol_app`) and `authPool` (`DATABASE_URL_AUTH`, `savriol_auth`), each `max: 5`, cached on `globalThis` so a dev hot reload opens no second set. Exports `appDb` and `authDb` (drizzle over the Neon driver, `ws` as the WebSocket). Never reads `DATABASE_URL_MIGRATE`. |
+| `server/db/tx.ts` | `withTx(ctx, fn)` and `appDbForHealth()`. Every query runs in a transaction that starts with one `set_config` statement setting `role`, `app.user_id` and `app.request_id`, all bound parameters and transaction-local. |
+| `server/db/schema/index.ts` | Empty barrel; the tables arrive in 1.4 to 1.6. |
+
+**Enforced by ESLint, not by convention** (and locked in by `tests/unit/lint-rules.unit.ts`):
+- Only `server/db/tx.ts` (and tests) may import `appDb`. Named, aliased, namespace, relative, re-export and `export *` forms are all rejected. `authDb` is allowed.
+- No direct `fetch()`, `globalThis.fetch()` or `send*()` call inside a `withTx` callback. This catches direct calls only: a helper that fetches on the callback's behalf is not detected.
+
+**Verified on a real database.** When this was written I ran the real `client.ts`, `tx.ts` and drizzle through the real Neon driver (via a throwaway WebSocket-to-TCP bridge, the same job as Neon's `wsproxy`) into a local Postgres 16.15 with the access model's roles: a `NOINHERIT` login role that is a member of `app_anon`, `app_admin` and `app_worker`, plus a table with row-level security keyed on `app.user_id`. All 27 checks passed:
+- inside `withTx` the query runs as the group role while the session user stays `savriol_app`;
+- after the transaction the same backend connection is back to `savriol_app` with role `none` and empty settings, so nothing leaks to the next user of a pooled connection;
+- a query without `withTx` fails with `42501`, so a forgotten switch fails closed;
+- policies see `app.user_id`; `app_admin` cannot write another user's row; `app_worker` has no privilege;
+- an error in the callback rolls back, and an injection-shaped `userId` stays a plain string;
+- 60 concurrent transactions over 5 connections never saw each other's role or ids;
+- the same route code also ran correctly inside a real `next build` and `next start` (no bundling warnings for `ws` or `bufferutil`).
+
+That script is not committed. The committed tests (`tests/unit/db.unit.ts`) run the same code on a recording fake pool and pin the exact SQL and parameters. Real-database integration tests belong to Phase 4.
+
+**Findings for later steps**
+1. **Drizzle 0.45 wraps driver errors.** A failed query throws `DrizzleQueryError`; the Postgres error is on `error.cause`, so map SQLSTATE codes from `error.cause.code` (for example `23505` to `CONFLICT`). Its `message` contains the **SQL text and the bound parameter values** (`Failed query: ... params: ...`). `toPublicError()` already hides it from clients, but the Phase 3 logger must never log `error.message` or `String(error)` for these errors, or parameter values (which can be personal data) end up in logs.
+2. **The role boundary guards against a forgotten switch, not against SQL injection.** `savriol_app` is a member of all three group roles, so raw SQL running inside `withTx(app_anon)` can still run `set local role app_admin` (confirmed on the real database). What prevents it is that no raw SQL exists: Drizzle with bound parameters only, `sql.raw` forbidden (rule 13, and a test scans the source).
+3. **Env is parsed when `client.ts` is imported** (it creates the pools at import, without connecting). Anything that imports `server/db/tx.ts` needs the environment set, as the unit tests and the build already provide. `getEnv()` is called lazily elsewhere.
+4. **No connection timeout is configured.** Your spec fixed the pool options at `connectionString` and `max: 5`, and the driver's default is to wait indefinitely for a free connection. Consider `connectionTimeoutMillis` if a stuck database should fail a request quickly.
+5. **`appDbForHealth()` resolves or rejects**; it runs `select 1` as the login role with no role switch, and exposes no database handle.
+
+**Test support added:** `tests/unit/mock-neon.ts` (a recording fake `Pool` that re-exports the real driver) and two lines in `tests/unit/hooks.mjs` (swap the driver; resolve `./schema` to `schema/index.ts` the way TypeScript and Next do).
