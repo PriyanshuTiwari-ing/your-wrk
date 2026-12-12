@@ -1,4 +1,4 @@
-"use client";
+"use client"; // requestAnimationFrame via Motion frame loop, Lenis on window scroll
 
 import { ReactLenis, type LenisRef } from "lenis/react";
 import { cancelFrame, frame, useReducedMotion, type FrameData } from "motion/react";

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { CaseStudyContent } from "@/components/CaseStudyContent";
-import { CaseStudyDrawer } from "@/components/CaseStudyDrawer";
+import { CaseStudyDrawer } from "@/components/islands/CaseStudyDrawer";
 import { getProject, projects } from "@/data/portfolio";
 
 export function generateStaticParams() {

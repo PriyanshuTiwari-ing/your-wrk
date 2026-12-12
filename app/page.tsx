@@ -3,7 +3,7 @@ import { Capabilities } from "@/components/Capabilities";
 import { Contact } from "@/components/Contact";
 import { Hero } from "@/components/Hero";
 import { Journey } from "@/components/Journey";
-import { WorkIndex } from "@/components/WorkIndex";
+import { WorkIndex } from "@/components/islands/WorkIndex";
 import {
   about,
   capabilities,

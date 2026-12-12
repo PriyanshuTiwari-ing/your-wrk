@@ -1,4 +1,4 @@
-"use client";
+"use client"; // window.history.pushState, Lenis scrollTo on window
 
 import { useLenis } from "lenis/react";
 import Link from "next/link";

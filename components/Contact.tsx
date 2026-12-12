@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
-import { MagneticButton } from "@/components/MagneticButton";
+import { MagneticButton } from "@/components/islands/MagneticButton";
 import { Section } from "@/components/Section";
 import { bookingHref, contact, contactSection, getChannels } from "@/data/portfolio";
 

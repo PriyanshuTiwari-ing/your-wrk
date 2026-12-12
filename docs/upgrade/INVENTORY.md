@@ -147,3 +147,12 @@ Enabling the flag changed behaviour in three places, each fixed:
 3. **The drawer broke on re-open.** Next keeps the previous route mounted but hidden (React `<Activity>`), so `open = false` survived the first close and the next visit re-ran the effects (page locked and `inert`) with no dialog rendered, leaving the page frozen. `CaseStudyDrawer` now resets `closing` in a `useLayoutEffect` cleanup, renders only while the URL is its own route, and guards `router.back()` so browser Back cannot navigate twice. Title ids are now `case-study-title-<variant>-<slug>` so hidden copies cannot make `aria-labelledby` resolve to another project's title.
 
 Hidden drawers remain in the DOM as `display:none` (not in the accessibility tree). Tests that count `[role="dialog"]` elements must count visible ones.
+
+### Step 2.2 Islands directory
+
+Moved with `git mv` (history kept) into `components/islands/`; names, exports and props are unchanged, and each file differs from its original only by the one-line browser-API comment beside `"use client"`:
+
+`AnchorLink`, `CaseStudyDrawer`, `MagneticButton`, `MotionProvider`, `Reveal`, `ScrollToTopButton`, `SmoothScroll`, `WorkIndex`. Importers use `@/components/islands/<Name>`. `lib/motion.ts` is shared constants (not a client file) and stays.
+
+- **Scope:** the step covers Lenis/Motion client code, so four client files remain in `components/`: `ThemeProvider`, `ThemeToggle`, `HeaderClock`, `CopyEmailButton` (none use Lenis or Motion). Conflict 1 above is therefore only partly resolved (8 of 12 client files are in `islands/`).
+- **Boundary audit** (19 use sites of client components from server files): every prop is a string, boolean, number, a serializable array (`WorkIndex projects`) or `children`. No function props, and no JSX passed except through `children`. `Section` (shared by server pages and the client `WorkIndex`) receives its `railExtra` JSX from within the client file, which is allowed.

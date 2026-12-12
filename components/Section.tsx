@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Reveal } from "@/components/Reveal";
+import { Reveal } from "@/components/islands/Reveal";
 import { CONTAINER, GRID, cn, pad } from "@/lib/utils";
 
 type SectionProps = {

@@ -1,4 +1,4 @@
-"use client";
+"use client"; // document keydown, focus, inert and scroll lock
 
 import { useLenis } from "lenis/react";
 import { X } from "lucide-react";

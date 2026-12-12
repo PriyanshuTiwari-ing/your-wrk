@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { DrawerClose } from "@/components/CaseStudyDrawer";
+import { DrawerClose } from "@/components/islands/CaseStudyDrawer";
 import { ProjectVisual } from "@/components/ProjectVisual";
 import { getNextProject, getProjectIndex, type Project } from "@/data/portfolio";
 import { cn, pad } from "@/lib/utils";

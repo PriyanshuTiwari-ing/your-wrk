@@ -1,4 +1,4 @@
-"use client";
+"use client"; // pointer and focus events for the hover preview
 
 import { ArrowUpRight } from "lucide-react";
 import { m } from "motion/react";

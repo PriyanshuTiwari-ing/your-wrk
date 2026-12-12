@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AnchorLink } from "@/components/AnchorLink";
+import { AnchorLink } from "@/components/islands/AnchorLink";
 import { HeaderClock } from "@/components/HeaderClock";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { nav, site } from "@/data/portfolio";

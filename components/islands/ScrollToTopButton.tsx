@@ -1,4 +1,4 @@
-"use client";
+"use client"; // Lenis scrollTo and window.scrollTo
 
 import { useLenis } from "lenis/react";
 import { ArrowUp } from "lucide-react";

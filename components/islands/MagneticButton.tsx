@@ -1,4 +1,4 @@
-"use client";
+"use client"; // pointer events, matchMedia, getBoundingClientRect
 
 import { m, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import type { PointerEvent, ReactNode } from "react";

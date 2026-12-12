@@ -1,4 +1,4 @@
-"use client";
+"use client"; // Motion runtime context (matchMedia for prefers-reduced-motion)
 
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
 import type { ReactNode } from "react";

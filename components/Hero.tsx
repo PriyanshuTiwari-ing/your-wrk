@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowRight } from "lucide-react";
-import { AnchorLink } from "@/components/AnchorLink";
-import { MagneticButton } from "@/components/MagneticButton";
-import { HeroItem, HeroStagger } from "@/components/Reveal";
+import { AnchorLink } from "@/components/islands/AnchorLink";
+import { MagneticButton } from "@/components/islands/MagneticButton";
+import { HeroItem, HeroStagger } from "@/components/islands/Reveal";
 import { bookingHref, hero, site } from "@/data/portfolio";
 import { CONTAINER, GRID, cn, pad } from "@/lib/utils";
 
