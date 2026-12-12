@@ -20,7 +20,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [x] 1.2 Database clients with role-scoped transactions — commit: `feat(db): add neon pools and role-scoped transaction helper` (`appDb` import and network-in-transaction enforced by ESLint; verified on a real Postgres 16, see `AUDIT.md`)
 - [x] 1.3 Drizzle Kit config and migration folder — commit: `chore(db): configure drizzle-kit and migration conventions` (config also rejects pooled hosts and app roles; empty journal generated so the migrator can read the folder; rules in `docs/backend/MIGRATIONS.md`)
 - [x] 1.4 Auth schema (Better Auth compatible) — commit: `feat(db): add auth tables schema` (six tables derived from Better Auth 1.7.30 itself and checked against it; first migration `0000_auth_tables`; verified on a real Postgres)
-- [ ] 1.5
+- [x] 1.5 Portfolio content schema — commit: `feat(db): add case study, revision and media schema` (migration `0001_content_tables`; the three existing projects seed losslessly, verified on a real Postgres; mapping in `AUDIT.md`)
 - [ ] 1.6
 - [ ] 1.7
 - [ ] 1.8

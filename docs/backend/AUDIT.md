@@ -254,3 +254,42 @@ Both are the registry's `latest` and the highest stable version. In this version
 6. **Personal and sensitive columns need restricted grants** (access model: the auth role only): `session.ip_address` and `user_agent` (personal data), `account.password` (a hash) and the OAuth tokens, `two_factor.secret` and `backup_codes`, `passkey.public_key`. The library has `advanced.ipAddress.disableIpTracking` but documents turning it off as "a security risk" that "may expose your application to abuse", so whether to keep IP addresses is a Phase 2 decision.
 7. **Better Auth telemetry is off by default**: it needs `BETTER_AUTH_TELEMETRY` or `telemetry.enabled`. Do not set either.
 8. **No relations are defined.** If the Phase 2 configuration enables joins, they need Drizzle relations, and a newer Drizzle than the pinned one.
+
+## Content mapping (sub-step 1.5)
+
+`server/db/schema/content.ts` holds `media_assets`, `case_studies` and `case_study_revisions` plus the enums `content_status` and `upload_status`; `drizzle/0001_content_tables.sql` creates them (two enums, three tables, four foreign keys, two indexes, nothing else). `data/portfolio.ts` is not touched. `tests/unit/content-mapping.ts` implements the mapping below as code, and `tests/unit/content-schema.unit.ts` fails if a `Project` field is added without a place to live.
+
+**Placement rule.** A scalar that a list, a filter or the SEO code uses, or that needs a database constraint, is a typed column. The long-form body of the detail page is `content` (JSON, plain text only). I read where each field is used: `WorkIndex` shows `domain`, `sample`, `outcome` and `year`; `lib/seo/schema.ts` uses `sample`, `outcome`, `year`, `role` and `tags`; `context`, `architecture`, `result`, `metrics` and `links` appear only on the detail page; `visual` and `cover` feed `ProjectVisual` on both.
+
+| `Project` field (`data/portfolio.ts`) | Stored in | Notes |
+|---|---|---|
+| `slug` | `case_studies.slug` | Unique; lower-case words joined by single hyphens (the router matches case-insensitively). |
+| `title` | `case_studies.title` | |
+| `outcome` | `case_studies.summary` | The one-line outcome on the index row and in the page description. |
+| `client` | `case_studies.client_name` | Nullable. |
+| `year` | `case_studies.year` | **Integer.** The frontend type is a string; the mapping converts with `Number()` and back with `String()`. A range such as `"2024-2026"` cannot be stored, and the seed refuses it. |
+| `tags` | `case_studies.tech_tags` | `text[]`, GIN-indexed. |
+| `domain` | `case_studies.domain` | **Added**, nullable. Shown on the index row. |
+| `role` | `case_studies.role` | **Added**, nullable. |
+| `sample` | `case_studies.is_sample` | **Added**, `NOT NULL DEFAULT false`. Drives the "Sample" tag and keeps the page out of the JSON-LD. All three current projects are `true`. |
+| `visual` | `case_studies.visual` | **Added**, `NOT NULL`, no default, limited by a check to `storefront`, `dashboard` or `pipeline`. A typed column so lists need not load `content`. |
+| `links.live`, `links.repo`, `links.demo` | `live_url`, `repo_url`, `demo_url` | **Added**, nullable. Typed columns so a check can refuse anything but `https://`: they render as `href`s, and JSON cannot carry that guarantee. |
+| `context`, `architecture`, `result` | `content.context`, `content.architecture`, `content.result` | Plain text. |
+| `metrics` | `content.metrics` | `{ label, before: string \| null, after }[]`. A `null` `before` survives the round trip (the third project has one). |
+| `cover` | `case_studies.cover_media_id` and `media_assets.alt` | `null` for all three projects today. A real cover needs a `media_assets` row first (`r2_key`, `alt`); how a `/public/work/<slug>/` path becomes an R2 key is a decision for step 1.12 or Phase 2, so the mapping code refuses a non-null cover instead of guessing. |
+| position in the list | `case_studies.display_order` | 0-based. The public listing uses the partial index on `(display_order, id)` where `status = 'published' and deleted_at is null`. |
+| (none) | `status`, `version`, `published_at`, `deleted_at`, revisions | The publishing workflow; the frontend has no equivalent. The seed publishes each project (`status = 'published'`, `published_at` set). |
+
+**Verified on a real database** (a throwaway local Postgres 16, deleted afterwards). Drizzle's migrator applied both migrations. 56 behaviour checks passed: each constraint accepts what it should and refuses what it should (the 8 MiB bound at both edges, uppercase or short hashes, nine malformed slugs, `javascript:`, `data:`, `http:` and protocol-relative links, a published row without a date, a non-object `content`), `ON DELETE SET NULL` for the cover and the authors, `ON DELETE CASCADE` for revisions, and both indexes are chosen by the planner for the queries they exist for. The three real projects were seeded through Drizzle and read back **deep-equal** to `data/portfolio.ts`.
+
+**Where this goes beyond your column list**, so you can veto any of it:
+- Seven added columns (`domain`, `role`, `is_sample`, `visual`, `live_url`, `repo_url`, `demo_url`), as the mapping above explains.
+- `case_studies.status` is `NOT NULL` (the spec gave only a default).
+- `created_by` on `media_assets` and `case_study_revisions` is `ON DELETE SET NULL`, so deleting an author's account is not blocked by their uploads and edits.
+- Extra checks: `sha256_hex` must be 64 lower-case hex characters; `content` and `snapshot` must be JSON objects; `version > 0`; a `published` row must have `published_at`; the three links must be `https://`.
+
+**Things to know for later steps**
+- **`slug` stays reserved after a soft delete.** It is plainly unique, as specified, so a deleted case study's slug cannot be reused unless its row is removed.
+- **`updated_at` is bumped by Drizzle (`$onUpdate`), not by a database trigger.** An update made any other way will not change it.
+- **No row-level security, grants or privileges exist yet** on these tables. Until the later steps add them, no application role can read them.
+- **`content` is plain text, never HTML.** The database enforces only that it is an object; the Zod validators of Phase 2 must restrict its shape and keep text out of markup.
