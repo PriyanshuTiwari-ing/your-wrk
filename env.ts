@@ -19,6 +19,10 @@ const schema = z
     RATE_LIMIT_SECRET: z.string().min(32).optional(),
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+    /** Resend API key, sender and recipient for /api/contact. All three or none; with none the form answers 503. */
+    RESEND_API_KEY: z.string().min(1).optional(),
+    CONTACT_FROM_EMAIL: z.string().max(254).optional(),
+    CONTACT_TO_EMAIL: z.email().max(254).optional(),
     /** "1" enforces the CSP; "0" keeps it report-only. */
     CSP_ENFORCE: z.enum(["0", "1"]).default("0"),
     /** Analytics stays off until the EU legal review is done. */
@@ -35,6 +39,17 @@ const schema = z
       error:
         "UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN and RATE_LIMIT_SECRET must be set together, or none of them",
       path: ["RATE_LIMIT_SECRET"],
+    },
+  )
+  .refine(
+    // A partial email configuration would accept messages and silently drop them.
+    (e) => {
+      const set = [e.RESEND_API_KEY, e.CONTACT_FROM_EMAIL, e.CONTACT_TO_EMAIL].filter(Boolean).length;
+      return set === 0 || set === 3;
+    },
+    {
+      error: "RESEND_API_KEY, CONTACT_FROM_EMAIL and CONTACT_TO_EMAIL must be set together, or none of them",
+      path: ["RESEND_API_KEY"],
     },
   )
   .refine(
@@ -55,6 +70,9 @@ export const env = schema.parse({
   RATE_LIMIT_SECRET: read(process.env["RATE_LIMIT_SECRET"]),
   UPSTASH_REDIS_REST_URL: read(process.env["UPSTASH_REDIS_REST_URL"]),
   UPSTASH_REDIS_REST_TOKEN: read(process.env["UPSTASH_REDIS_REST_TOKEN"]),
+  RESEND_API_KEY: read(process.env["RESEND_API_KEY"]),
+  CONTACT_FROM_EMAIL: read(process.env["CONTACT_FROM_EMAIL"]),
+  CONTACT_TO_EMAIL: read(process.env["CONTACT_TO_EMAIL"]),
   CSP_ENFORCE: read(process.env["CSP_ENFORCE"]),
   ANALYTICS_ENABLED: read(process.env["ANALYTICS_ENABLED"]),
 });

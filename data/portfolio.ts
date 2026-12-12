@@ -339,6 +339,24 @@ export const contactSection = {
   body: "Tell me what's slow, broken or missing. I'll tell you whether I'm the right fit, what I'd build first, and roughly what it costs. If I'm not the right fit, I'll say so and point you to someone who is.",
 };
 
+export const contactForm = {
+  leadIn: "Or send the details now.",
+  fields: {
+    name: "Name",
+    email: "Email",
+    subject: "Subject (optional)",
+    message: "Message",
+  },
+  submit: "Send message",
+  sending: "Sending\u2026",
+  success: { title: "Message sent.", body: contact.replySla },
+  errors: {
+    failed: `Couldn't send that. Email ${contact.email} instead.`,
+    rejected: "Something looked off. Wait a moment and try again.",
+    rateLimited: "Too many messages. Try again in a few minutes.",
+  },
+} as const;
+
 export function getChannels(): Channel[] {
   const channels: Array<Channel | null> = [
     { label: "Email", href: `mailto:${contact.email}`, display: contact.email },

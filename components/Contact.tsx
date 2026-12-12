@@ -1,5 +1,6 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
+import { ContactForm } from "@/components/islands/ContactForm";
 import { MagneticButton } from "@/components/islands/MagneticButton";
 import { Section } from "@/components/Section";
 import { bookingHref, contact, contactSection, getChannels } from "@/data/portfolio";
@@ -27,6 +28,8 @@ export function Contact({ index }: { index: number }) {
             <CopyEmailButton email={contact.email} />
           </div>
         </div>
+
+        <ContactForm />
 
         <ul role="list" className="border-b border-hairline">
           {channels.map((channel) => (
