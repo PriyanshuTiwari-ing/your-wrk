@@ -85,7 +85,7 @@ export default function RootLayout({ children, drawer }: LayoutProps<"/">) {
               </a>
               <div id="app-root" className="flex min-h-dvh flex-col">
                 <Header />
-                <main id="main" className="flex-1">
+                <main id="main" tabIndex={-1} className="flex-1">
                   {children}
                   {env.ANALYTICS_ENABLED === "1" ? <RumReporter /> : null}
                 </main>

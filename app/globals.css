@@ -232,7 +232,9 @@
   }
 
   :focus-visible {
-    outline: none;
+    /* Transparent, not none: forced-colors mode drops box-shadow and paints this outline instead. */
+    outline: 2px solid transparent;
+    outline-offset: 3px;
     box-shadow:
       0 0 0 2px var(--ring-offset),
       0 0 0 4px var(--brand-accent);
@@ -251,5 +253,22 @@
 
   svg {
     flex-shrink: 0;
+  }
+}
+
+/* The skip link lands focus on <main>; a ring around the whole page is noise. */
+#main:focus-visible {
+  box-shadow: none;
+  outline: none;
+}
+
+/* Reduced motion: CSS animations and transitions collapse to an instant change. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
