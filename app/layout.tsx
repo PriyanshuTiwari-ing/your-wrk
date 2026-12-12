@@ -3,10 +3,12 @@ import localFont from "next/font/local";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { MotionProvider } from "@/components/islands/MotionProvider";
+import { JsonLd } from "@/components/seo/json-ld";
 import { RumReporter } from "@/components/islands/RumReporter";
 import { SmoothScroll } from "@/components/islands/SmoothScroll";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { site } from "@/data/portfolio";
+import { siteGraph } from "@/lib/seo/schema";
 import { env } from "@/env";
 import "./globals.css";
 
@@ -74,6 +76,7 @@ export default function RootLayout({ children, drawer }: LayoutProps<"/">) {
       className={`${jakarta.variable} ${inter.variable} ${jetbrains.variable}`}
     >
       <body className="min-h-dvh font-sans">
+        <JsonLd data={siteGraph()} />
         <ThemeProvider>
           <MotionProvider>
             <SmoothScroll>

@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CaseStudyContent } from "@/components/CaseStudyContent";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getProject, projects, site } from "@/data/portfolio";
+import { projectSchema } from "@/lib/seo/schema";
+
+/** The static card in app/opengraph-image.png, shared by every page. */
+const SOCIAL_IMAGE = "/opengraph-image.png";
 
 export function generateStaticParams() {
   return projects.map((project) => ({ slug: project.slug }));
@@ -22,7 +27,11 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
       title: `${title} · ${site.name}`,
       description: project.outcome,
       url: `/work/${project.slug}`,
+      siteName: site.name,
+      locale: "en_IN",
+      images: [SOCIAL_IMAGE], // a page-level openGraph replaces the one the layout inherits
     },
+    twitter: { card: "summary", title: `${title} · ${site.name}`, description: project.outcome, images: [SOCIAL_IMAGE] },
   };
 }
 
@@ -32,10 +41,13 @@ export default async function WorkPage({ params }: PageProps<"/work/[slug]">) {
   if (!project) notFound();
 
   return (
-    <div className="mx-auto w-full max-w-[84rem] px-0 sm:px-8 lg:px-12">
-      <div className="border-x-0 border-hairline sm:border-x">
-        <CaseStudyContent project={project} variant="page" />
+    <>
+      <JsonLd data={projectSchema(project)} />
+      <div className="mx-auto w-full max-w-[84rem] px-0 sm:px-8 lg:px-12">
+        <div className="border-x-0 border-hairline sm:border-x">
+          <CaseStudyContent project={project} variant="page" />
+        </div>
       </div>
-    </div>
+    </>
   );
 }

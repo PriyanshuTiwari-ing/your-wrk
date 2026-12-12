@@ -1,6 +1,13 @@
 import { ArrowRight } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CONTAINER, GRID, cn } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  description: "This page does not exist. Go back to the portfolio home page.",
+  robots: { index: false },
+};
 
 export default function NotFound() {
   return (
