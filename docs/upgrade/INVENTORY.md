@@ -505,3 +505,25 @@ Regression checks: the anchor scroll suite matches its baseline in every scenari
 Verified: tsc, lint, build clean; HTML of all five routes (title, description, canonical, og:image, robots, JSON-LD parses, no sample project in the graph); robots.txt and sitemap.xml content; headers 9/9; Playwright 44/44; Lighthouse CI all assertions pass (SEO ≥ 0.95).
 
 Open item: `site.url` is still the `[SLOT]` placeholder `https://savriol.com`, so canonicals, sitemap and JSON-LD point there until the real domain is set.
+
+## Cross-cutting hardening (branch `chore/hardening`, cut from `upgrade/4-gpu-a11y`)
+
+**Compiler options** (`tsconfig.json`, each turned on alone first; errors per option): `noUncheckedIndexedAccess` 11, `exactOptionalPropertyTypes` 6, `noPropertyAccessFromIndexSignature` 13, and 0 for `noImplicitOverride`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `useUnknownInCatchVariables` (already part of `strict`) and `verbatimModuleSyntax`. All 8 are on. Every fix keeps runtime behaviour: `?.` on `split(";")[0]` (always defined), bracket access for `process.env` keys, `getSectionIndices` and `getNextProject` typed precisely, `| undefined` added to optional props that already received `undefined` (the RUM payload drops it in `JSON.stringify`), the focus-trap guard in the drawer. `typedRoutes: true` is on; a bad `<Link href>` now fails `tsc` (checked with a throwaway file).
+
+**ESLint** (`eslint.config.mjs`, flat): `strictTypeChecked` with `projectService` (TypeScript files only), jsx-a11y strict rules, `no-unsanitized`, Next core-web-vitals, plus the requested rules. Path mapping: the repo has no `src/`, so the exemptions are `components/seo/json-ld.tsx`, and for `process.env`: `env.ts`, `next.config.ts`, `lib/security/**`, `lib/telemetry/**`, `app/api/**`. **Added exemption: `playwright.config.ts`** (reads `CI`; test-runner config, not app code).
+Decisions where the strict sets disagreed with existing code:
+- `jsx-a11y/no-redundant-roles` is configured to allow `role="list"` on `ul`/`ol` (and `navigation` on `nav`). The explicit role is deliberate: Safari/VoiceOver drops list semantics from lists styled `list-style: none`.
+- `restrict-template-expressions` allows numbers (SVG path strings, sizes).
+- One `eslint-disable` for `execCommand` (deliberate fallback where the Clipboard API is missing) and one for the hover-preview `onPointerLeave`/`onBlur` on the work list (they only clear a decorative preview).
+- Fixes: braces on 16 arrow shorthands that returned void (auto-fixed), zod `message` → `error` (same text; verified by the env matrix), removed `.finite()` (zod 4 already rejects infinities), `async` dropped from `rewrites`/`headers` in `next.config.ts` (now return promises), the non-null assertion in `anchor-focus.tsx`, and the switch in `compact()` lists FCP and TTFB instead of `default`.
+- `eslint-plugin-jsx-a11y` is a direct dev dependency; its peer range stops at ESLint 9, so `package.json` has an `overrides` entry pointing its `eslint` at the project's. Its plugin object is registered by `eslint-config-next`, so only the strict rule set is added.
+
+**CI** (`.github/workflows/static-analysis.yml`, pull_request, `contents: read`, actions pinned by SHA):
+- CodeQL `javascript-typescript` (needs `security-events: write` on that job only).
+- Semgrep 1.189.0 with `p/nextjs`, `p/react`, `p/secrets`, `--error`.
+- osv-scanner v2.7.1 built with `go install`, `--lockfile=package-lock.json` (the lockfile path was blank in the request).
+- gitleaks v8.30.1 from the release tarball with its sha256 checked, `detect` over full history. (`go install` fails for gitleaks: its module declares an older path. The Action was not used: it needs a licence for organisations.)
+
+**Not verifiable here:** CodeQL and Semgrep need GitHub / the Semgrep registry; osv-scanner parsed the lockfile (455 packages) but api.osv.dev is blocked from this container. gitleaks ran locally: 39 commits, no leaks.
+
+Gate: `tsc`, lint, build clean; Playwright 44/44 (the 5 CSP/axe/focus tests from 4.6 are in a stash on `upgrade/4-gpu-a11y`, not on this branch); collector 62/62, RUM route 63/63, rate limit 40/40, RUM client 40/40, Server-Timing and the env matrix unchanged.
