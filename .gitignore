@@ -52,3 +52,6 @@ __pycache__/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# keep the documented env template
+!.env.example
