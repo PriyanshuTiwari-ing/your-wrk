@@ -1,5 +1,5 @@
 /**
- * Static security headers. Not wired up yet: a later step applies them.
+ * Static security headers, applied to every path by `headers()` in next.config.ts.
  *
  * - Strict-Transport-Security omits `preload`. Preload is effectively
  *   irreversible and is only safe once every subdomain of the final domain is
