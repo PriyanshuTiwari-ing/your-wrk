@@ -79,3 +79,43 @@ Undetermined. No `vercel.json`, `netlify.toml`, `wrangler.*`, `.vercel/`, `Docke
 2. **`cacheComponents` / `partialPrefetching`.** The version gate says to use them for next ≥ 16. They are currently **off** on purpose (the `create-next-app` default was removed because Activity-based route preservation adds risk to the intercepted drawer; see `WALKTHROUGH.md`). Re-enabling needs its own drawer regression check.
 3. **Rule 8 commands are missing** from the plan text (the code block was empty). Assumed gate per `CLAUDE.md`: `npx tsc --noEmit && npm run lint && npm run build`.
 4. **Branch policy.** This session may only push to `claude/sleepy-dijkstra-rbpp63`, so `upgrade/0-baseline` exists locally and its commits are mirrored to that branch.
+
+---
+
+## Phase 1 updates (branch `upgrade/1-security`)
+
+The baseline sections above describe the unmodified site. Phase 1 changed these facts:
+
+- **Route handlers:** `/api/csp-report` (dynamic, POST only). It is the only route that accepts a body.
+- **Proxy:** `proxy.ts` now exists (matcher `/api/:path*`, Node runtime). It rate limits non-GET/HEAD/OPTIONS requests with Upstash and fails open.
+- **Headers:** `next.config.ts` now sends the security header set and a report-only CSP plus report-only Trusted Types on every route; `experimental.sri` is on.
+- **New dependencies:** `@upstash/ratelimit`, `@upstash/redis`. `zod` is still not a direct dependency.
+- **New environment variables** (see `.env.example`): `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SECRET` (32+ characters), optional `CSP_ENFORCE=1`.
+- **Third-party hosts:** still none, so `frameSrc`, `imgSrc` and `connectSrc` stay empty.
+
+### Step 1.7 finding: nothing to apply, and one conflict (not rewritten, per rule 7)
+
+Checked for anything the step targets:
+
+| Looked for | Found |
+|---|---|
+| `route.ts` files | `app/api/csp-report/route.ts` only |
+| Server Actions (`'use server'`), `pages/api` | none |
+| `<form>`, `<input>`, `<textarea>`, `onSubmit`, `FormData` | none |
+| Client code that POSTs a body (`fetch`, `sendBeacon`) | none |
+| Email sending (Resend, Nodemailer, SES, SMTP, …) | none |
+
+Contact today is a `mailto:` link, an optional Cal.com link and a copy-to-clipboard button. There is no contact route, no honeypot target and no email body to escape.
+
+**Conflict: `/api/csp-report` cannot take the plan's treatment.** Tested against a real Chromium report (captured from a local server):
+
+| Plan control | Result on the real request | Why |
+|---|---|---|
+| `assertSameOrigin` | passes | the browser sends `Origin: http://localhost:3002` matching `Host` |
+| `parseJson` | **415 `unsupported_media_type`** | reports arrive as `application/csp-report` (legacy) or `application/reports+json` (Reporting API); `parseJson` accepts only `application/json` |
+| `z.strictObject` | accepts today's body, **rejects it with one extra field** | browsers add report fields over time; strict parsing would silently drop valid reports |
+| Honeypot / `startedAt` | n/a | not a form |
+
+Applying the plan here would make the endpoint reject every real report while still returning a normal-looking response. The route already enforces what applies to a beacon: POST only, a content-type allowlist (415), an 8 KB cap (413), 20% sampled logging, 204, and proxy rate limiting.
+
+**Open decision:** the contact/API validation controls (strict schema, honeypot + `startedAt`, same-origin + `parseJson`, `{ error: code }` mapping, HTML-escaping email fields, hidden honeypot input) need a contact form and route to exist first. Building one is a product and visual change (fields, destination, email provider, secrets) and a visual-baseline update, so it needs its own decision.
