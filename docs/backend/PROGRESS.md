@@ -10,7 +10,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [x] 0.2 Feature branch and green baseline — commit: `docs(backend): record pre-existing baseline`
 - [x] 0.3 Project memory and loop-safe hooks — commit: `chore(claude): add project rules and loop-safe guard hooks` (both hooks registered: the baseline has no `tsc` errors)
 - [x] 0.4 Strict environment variable schema — commit: `feat(env): add strict server and client environment schemas` (all variables required, as chosen; root `env.ts`, no `src/`)
-- [ ] 0.5
+- [x] 0.5 .env.example and secrets hygiene — commit: `chore(env): add documented .env.example and env check script` (also adds `.gitleaks.toml`: CI's history scan flagged a fake test value from an earlier commit)
 - [ ] 0.6
 - [ ] 0.7
 

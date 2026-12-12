@@ -147,4 +147,20 @@ describe(".env.example", () => {
     const documented = names(read(".env.example"), /^([A-Z][A-Z0-9_]+)=/gm);
     assert.deepEqual([...used].sort(), [...documented].sort());
   });
+
+  it("ships no values: every assignment is empty, so no secret can be committed through it", () => {
+    const assigned = read(".env.example")
+      .split("\n")
+      .filter((line) => /^[A-Z][A-Z0-9_]+=/.test(line));
+    assert.ok(assigned.length > 20);
+    for (const line of assigned) assert.match(line, /^[A-Z][A-Z0-9_]+=$/, `${line.split("=")[0] ?? ""} has a value`);
+  });
+
+  it("documents the Turnstile test keys as comments only", () => {
+    const text = read(".env.example");
+    for (const key of ["1x00000000000000000000AA", "1x0000000000000000000000000000000AA", "2x0000000000000000000000000000000AA"]) {
+      const line = text.split("\n").find((l) => l.includes(key));
+      assert.ok(line?.startsWith("#"), `${key} must appear only in a comment`);
+    }
+  });
 });
