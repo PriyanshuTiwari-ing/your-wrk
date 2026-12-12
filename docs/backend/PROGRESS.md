@@ -1,7 +1,78 @@
 # Backend progress
 
-Branch: `backend/0-baseline`. Baseline: `docs/backend/BASELINE.md`.
+Branch: `backend/0-baseline`. Baseline: `docs/backend/BASELINE.md`. Inventory: `docs/backend/AUDIT.md`.
 
-Sub-steps are ticked here, with the commit hash, in the same commit that completes them.
+A sub-step is ticked here in the same commit that completes it. A commit cannot contain its own hash, so the entry names the commit by its message; `git log --oneline -- <file>` finds the hash. Titles are added as each sub-step's block is supplied (`BACKEND_PLAN.md` is not in the repository).
 
-- [ ] 0.1
+## Phase 0 — Audit, branch, environment safety, clean folder structure
+
+- [x] 0.1 Backend audit (read-only) — commit: `docs(backend): audit existing backend and add progress tracker`
+- [ ] 0.2
+- [ ] 0.3
+- [ ] 0.4
+- [ ] 0.5
+- [ ] 0.6
+- [ ] 0.7
+
+## Phase 1 — Schema, migrations, database roles, real RLS, seed, rollback
+
+- [ ] 1.1
+- [ ] 1.2
+- [ ] 1.3
+- [ ] 1.4
+- [ ] 1.5
+- [ ] 1.6
+- [ ] 1.7
+- [ ] 1.8
+- [ ] 1.9
+- [ ] 1.10
+- [ ] 1.11
+- [ ] 1.12
+- [ ] 1.13
+
+## Phase 2 — Validation, intake pipeline, email, auth, admin, CMS, media
+
+- [ ] 2.1
+- [ ] 2.2
+- [ ] 2.3
+- [ ] 2.4
+- [ ] 2.5
+- [ ] 2.6
+- [ ] 2.7
+- [ ] 2.8
+- [ ] 2.9
+- [ ] 2.10
+- [ ] 2.11
+- [ ] 2.12
+- [ ] 2.13
+- [ ] 2.14
+- [ ] 2.15
+- [ ] 2.16
+- [ ] 2.17
+
+## Phase 3 — Rate limits, origin checks, CSP alignment, logging, resilience, webhooks
+
+- [ ] 3.1
+- [ ] 3.2
+- [ ] 3.3
+- [ ] 3.4
+- [ ] 3.5
+- [ ] 3.6
+- [ ] 3.7
+- [ ] 3.8
+
+## Phase 4 — Unit, integration, RLS, auth and E2E tests; health; CI; backup; launch
+
+- [ ] 4.1
+- [ ] 4.2
+- [ ] 4.3
+- [ ] 4.4
+- [ ] 4.5
+- [ ] 4.6
+- [ ] 4.7
+- [ ] 4.8
+- [ ] 4.9
+- [ ] 4.10
+- [ ] 4.11
+- [ ] 4.12
+

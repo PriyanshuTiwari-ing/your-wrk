@@ -1,0 +1,125 @@
+# Backend audit (sub-step 0.1)
+
+Read-only inventory of the repository at `410874f` on branch `backend/0-baseline`. No source file was changed. No environment value was read or printed: the only env file in the repo is `.env.example` (names and comments only), and no `.env.local` exists.
+
+`BACKEND_PLAN.md` is not in the repository, so the sub-step ids in `PROGRESS.md` come from the Phased Roadmap table in the task text, and titles are filled in as each step's block is supplied.
+
+## a. Versions
+
+| Package | Declared | Installed |
+|---|---|---|
+| next | 16.5.1 | 16.5.1 |
+| react / react-dom | 19.3.1 | 19.3.1 |
+| typescript | ^5 | 5.9.3 |
+| zod | ^4.6.7 (direct) | 4.6.7 |
+| eslint | ^10 | 10.17.0 |
+| tailwindcss | 4.3.3 | 4.3.3 |
+| motion | ^15.0.2 | 15.0.2 |
+| lenis | ^1.3.30 | 1.3.30 |
+| next-themes | ^0.4.6 | 0.4.6 |
+| @upstash/redis | ^1.41.1 | 1.41.1 |
+| @upstash/ratelimit | ^2.2.4 | 2.2.4 |
+| web-vitals | ^6.2.3 | 6.2.3 |
+
+Node 22.23.5, npm 10.9.9. No `engines` field in `package.json`.
+
+- **Database, ORM, auth, email SDK, bot check, object storage:** none installed (no drizzle, pg, postgres, neon, prisma, better-auth, resend, nodemailer, turnstile or aws-sdk packages). Email goes out through a plain `fetch` to Resend's REST API (`lib/contact/send.ts`), so there is no Resend package either.
+- **Redis:** `@upstash/redis` and `@upstash/ratelimit` are used, optionally, for rate limiting and cookieless counters.
+
+## b. Layout and alias
+
+- `app/` is at the repository root. There is no `src/` directory. Server-side code lives in `lib/` (`lib/security`, `lib/contact`, `lib/telemetry`, `lib/seo`, `lib/redis.ts`) and `env.ts`; there is no `server/` directory yet.
+- Alias: `"@/*": ["./*"]` in `tsconfig.json` (repo root, not `src`).
+- Config files: `next.config.ts`, `eslint.config.mjs`, `tsconfig.json` (strict plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`), `postcss.config.mjs`, `playwright.config.ts`, `lighthouserc.json`. No `instrumentation.ts`, no `middleware.ts`.
+- `proxy.ts` is at the root. Next config sets `cacheComponents`, `partialPrefetching`, `typedRoutes`, `experimental.sri`, security headers, and a rewrite that sends unknown `/work/<slug>` to `/__not-found`.
+
+## c. Route handlers, server actions, API-like functions
+
+There is **no `"use server"` anywhere**: no Server Actions. All four handlers export `POST` only (a `GET` returns 405).
+
+| Path | Method | Purpose | Auth | Validation | Writes |
+|---|---|---|---|---|---|
+| `app/api/contact/route.ts` | POST | Contact form submission | no | yes: `contactSchema` (`z.strictObject`, `.max()` on every field, honeypot `company`, `startedAt` + 3 s minimum), `assertSameOrigin`, `parseJson` (32 KB, `application/json` only) | Sends one email through Resend (`lib/contact/send.ts`). **Nothing is stored**: no database, no queue. 503 when Resend env is unset, 502 when Resend fails |
+| `app/api/collect/route.ts` | POST | Cookieless page-view counter | no | yes: strict `{ p, r? }`, `assertSameOrigin`, `parseJson` (16 KB). Early 204 when `ANALYTICS_ENABLED != "1"`, `Sec-GPC: 1` or a bot user agent | Upstash Redis only: `HINCRBY pv:<day> <path>`, `PFADD uv:<day>:<path> <visitor-hash>`, `HINCRBY ref:<day> <host>`, 400-day TTL on counters, `SET salt:<day> NX EX 172800`. Fails closed (records nothing) without Redis or `SITE_HOST` |
+| `app/api/rum/route.ts` | POST | Web-vitals beacon | no | yes: array of strict metric objects, `.max(10)`, bounded strings, `assertSameOrigin`, `parseJson` (8 KB, accepts `text/plain` for `sendBeacon`). Same early 204 as collect | Writes nothing durable: one JSON log line per metric (`console.log`) |
+| `app/api/csp-report/route.ts` | POST | Receives CSP violation reports | no | partial: content type must be `application/csp-report`, `application/reports+json` or `application/json`; body capped at 8 KB (413). **No schema and no origin check** (browsers send reports without a normal Origin) | Writes nothing durable: logs 20% of reports with `console.warn("csp_report", body)` |
+
+Other API-like code: `proxy.ts` (rate limits non-safe methods on `/api/:path*`), `app/sitemap.ts`, `app/robots.ts`, `app/opengraph-image.png`, `app/icon.svg` (metadata files, read-only).
+
+## d. Forms that submit data
+
+| Component | Fields | Submit target |
+|---|---|---|
+| `components/islands/ContactForm.tsx` (rendered inside `components/Contact.tsx`) | `name`, `email`, `subject` (optional), `message`, hidden honeypot `company`, `startedAt` (set client-side on mount) | `fetch("/api/contact", { method: "POST" })` with a JSON body. UI states: idle, sending, success, failed, rejected (422/413), rate limited (429) |
+
+It is the only `<form>` in the UI. The other submitting client code is `lib/telemetry/rum.ts`, driven by `components/islands/RumReporter.tsx` (mounted only when `ANALYTICS_ENABLED=1`): web-vitals batches to `/api/rum` (`text/plain` via `sendBeacon`) and a page view to `/api/collect` (`application/json`). Neither is a user-facing form.
+
+## e. Where portfolio and case-study data is read
+
+The single source is the typed module `data/portfolio.ts` (exports include `site`, `contact`, `bookingHref`, `nav`, `hero`, `workSection`, `projects`, `getProject`, `getNextProject`, `getProjectIndex`, `about`, `capabilitiesSection`, `capabilities`, `journeySection`, `milestones`, `personalDetail`, `quotes`, `contactSection`, `contactForm`, `getChannels`, `footer`, `showJourney`, `showProof`, `getSectionIndices`). It is static, imported at build time; there is no loader, fetch or database call.
+
+| Reader | Uses |
+|---|---|
+| `app/page.tsx` | `projects`, `getSectionIndices`, `showJourney` |
+| `app/work/[slug]/page.tsx`, `app/@drawer/(.)work/[slug]/page.tsx` | `getProject`, `projects` (`generateStaticParams`), `site` |
+| `app/layout.tsx`, `app/robots.ts`, `app/sitemap.ts` | `site`, `projects` |
+| `next.config.ts` | `projects` (builds the known-slug rewrite) |
+| `components/Hero`, `About`, `Capabilities`, `Journey`, `Contact`, `Footer`, `Header`, `CaseStudyContent`, `ProjectVisual`, `components/islands/WorkIndex`, `ContactForm`, `HeaderClock` | their own section export |
+| `lib/seo/schema.ts` | `about`, `capabilities`, `contact`, `site`, `Project` (JSON-LD) |
+| `lib/telemetry/collect.ts` | `projects` (path normalization) |
+
+All three case studies are marked as samples. A database-backed CMS would replace this one module and these readers.
+
+## f. Existing security code
+
+- **CSP builder** (`lib/security/csp.ts`): pure `buildCsp({ isDev, enforce, nonce?, frameSrc?, connectSrc?, imgSrc? })`. Directives: `default-src 'self'`, `script-src 'self'` (+ `'unsafe-eval'` in dev, nonce and `strict-dynamic` only if a nonce is passed), `style-src 'self'`, `style-src-attr 'unsafe-inline'`, `img-src 'self' data: blob:`, `font-src`, `connect-src 'self'`, `media-src`, `worker-src 'self' blob:`, `manifest-src`, `frame-src 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `report-uri /api/csp-report`, `report-to csp`; `upgrade-insecure-requests` only when enforced. **Report-only by default**; `CSP_ENFORCE=1` enforces. Enforcing is blocked by inline scripts (see `docs/upgrade/ADR-csp.md`, decision pending). No nonces, so routes stay static.
+- **Header list** (`lib/security/headers.ts`, applied to `/:path*` by `next.config.ts`): Strict-Transport-Security (`max-age=63072000; includeSubDomains`, no `preload`), X-Content-Type-Options, Referrer-Policy `strict-origin-when-cross-origin`, COOP `same-origin`, CORP `same-site`, X-Frame-Options `DENY`, Origin-Agent-Cluster, Permissions-Policy, Reporting-Endpoints. No COEP. `poweredByHeader: false`. `scripts/check-headers.mjs` asserts them.
+- **Rate limiter** (`lib/security/rate-limit.ts`, `lib/security/client-key.ts`): Upstash limiters `contact` (sliding window 5 per 10 min), `beacon` (token bucket 30/min, 60 max; `/api/rum`, `/api/collect`, `/api/csp-report`), `api` (sliding window 30 per min); `timeout: 400`, `analytics: false`, one shared `ephemeralCache`. Key = HMAC-SHA-256 of the client IP with `RATE_LIMIT_SECRET`, first 22 base64url characters. **Fails open** when Upstash or the secret is not configured, on timeout, or on error.
+- **Proxy matcher** (`proxy.ts`): `["/api/:path*"]`. GET/HEAD/OPTIONS pass through. Other methods are counted; over the limit returns 429 with `Retry-After` and `RateLimit-*` headers. Node runtime, no database.
+- **Request helpers** (`lib/security/request.ts`): `HttpError`, `assertSameOrigin` (Origin host must equal Host; missing or unparsable fails closed), `parseJson` (content type, size by header and by bytes read, JSON, schema; no Zod issues returned).
+- **Env handling** (`env.ts`, `scripts/check-env.mjs`): `server-only`, a Zod `strictObject`, blank counts as unset, an invalid value throws; refinements require the three Upstash/secret variables together, the three Resend variables together, and `SITE_HOST` plus Upstash when analytics is on. `npm run build` runs `check:env` first.
+- **Supporting code:** `lib/contact/escape-html.ts` (escapes every user field in the email body), `lib/telemetry/*` (daily salt, visitor hash, server timing), ESLint rules forbidding `dangerouslySetInnerHTML` outside the JSON-LD component, `eval`, `innerHTML` (via `eslint-plugin-no-unsanitized`).
+
+## g. Environment variable names
+
+All server-side; read only through `env.ts` (plus `next.config.ts`, `lib/security/*`, `lib/telemetry/*`, `app/api/*`, which the lint config exempts).
+
+| Variable | Purpose |
+|---|---|
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SECRET` | Rate limiting and counters (all three or none) |
+| `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL` | Contact email (all three or none) |
+| `SITE_HOST` | Public host, used by analytics hashing |
+| `CSP_ENFORCE` | `1` enforces the CSP (default report-only) |
+| `ANALYTICS_ENABLED` | `1` turns on the cookieless counters and RUM |
+| `NODE_ENV` | Runtime mode |
+
+`NEXT_PUBLIC_*`: **none** are used. No secret appears in a Client Component: `env.ts` is `server-only`, and client code imports only `data/portfolio.ts` and public constants.
+
+## h. Weaknesses
+
+1. **Contact messages are not stored.** They exist only as an email. If Resend is down, unconfigured or rejects the call, the visitor sees an error and the message is lost. There is no retry, no outbox and no record for follow-up. (Open to the backend track: persistence.)
+2. **No bot check beyond a honeypot and a 3-second timer.** No CAPTCHA or Turnstile on `/api/contact`.
+3. **Rate limiting is off by default.** Without Upstash variables it fails open with a single warning, so `/api/contact` is unthrottled in that configuration. The limiter's key also trusts `x-real-ip`, then the first `x-forwarded-for` entry, which a client can set unless the host overwrites them.
+4. **No authentication or admin surface exists.** Every route is public. There is no way to read submissions or edit content other than editing `data/portfolio.ts` and redeploying.
+5. **`/api/csp-report` has no schema and no origin check.** It is bounded (8 KB, three content types, 20% sampling) but logs the whole parsed report body, which includes document and blocked URLs, so query strings could carry personal data. It is only rate limited when Upstash is configured.
+6. **Console logging:** `console.warn("csp_report", body)` (above), `console.log` of one JSON line per RUM metric (path normalized, strings bounded, no IP or user agent), and `proxy.ts` logs the error message when a client key can't be built. No logging of the contact form body, name, email or message was found; `lib/contact/send.ts` logs only a status code or an error name.
+7. **Origin check depends on the `Host` header.** `assertSameOrigin` compares `Origin` to `Host`; behind a proxy that rewrites `Host`, same-origin requests would be rejected, and a missing Origin (non-browser client) is rejected.
+8. **Unverified paths:** the Resend send path has only been exercised against a stubbed `fetch`; the 429 path has run only against a mock Redis (`tests/unit/`), not Upstash.
+9. **Unused weakness classes checked and clean:** no raw SQL (no database at all), no `eval`, no `innerHTML`; the single `dangerouslySetInnerHTML` is the JSON-LD script (`components/seo/json-ld.tsx`) with `<` escaped.
+
+## i. Package manager and commands
+
+Package manager: **npm** (`package-lock.json`; no `pnpm-lock.yaml`). `.npmrc` sets `min-release-age=1` and `ignore-scripts=true`.
+
+| Task | Command |
+|---|---|
+| Install | `npm ci` |
+| Build | `npm run build` (runs `check:env`, then `next build`) |
+| Typecheck | `npx tsc --noEmit` |
+| Lint | `npm run lint` |
+| Unit tests | `npm run test:unit` (`node:test`, 16 tests in `tests/unit/`) |
+| Browser tests | `npx playwright test` (needs a build; its web server runs `npm run start` on port 3000) |
+| Header check | `npm run check:headers -- http://localhost:3000` |
+| Env check | `npm run check:env` |
+
+Baseline for all of these: `docs/backend/BASELINE.md` (every check passing, 0 audit findings).
