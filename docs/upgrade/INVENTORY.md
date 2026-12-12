@@ -295,3 +295,25 @@ Run on `upgrade/2-performance` at `dbea934`.
 Lighthouse CI numbers: performance **1.00** in all 6 runs; LCP **754 to 913 ms** (limit 1200); CLS **0.0000** in all 6; FCP equals LCP (908 ms home, 754 ms case study) because the heading and paragraph are visible at first paint since step 2.5; TBT 40 to 72 ms. LHCI's own assertion results: 0 failures.
 
 **The LHCI config is a stand-in.** The plan says "see 3.5 config", which does not exist yet, so the run used a temporary config kept outside the repo that encodes the three gate thresholds (performance >= 0.95, CLS 0, LCP <= 1200 ms) against `npm run start`, using the container's Chromium. Step 3.5 should replace it. It runs on localhost, so it measures this build, not a deployed host (CDN, TLS, geography), and the container has no Arial (see step 2.7).
+
+---
+
+## Phase 3 updates (branch `upgrade/3-telemetry`)
+
+Analytics ships behind `ANALYTICS_ENABLED` (default `0`) until an EU legal review confirms the ePrivacy Art. 5(3) position (EDPB Guidelines 2/2023).
+
+### Step 3.1 Env schema
+
+`env.ts` (repo root, alias `@/env`; there is no `src/`) imports `server-only`, defines a `z.strictObject` of `NODE_ENV`, `SITE_HOST`, `RATE_LIMIT_SECRET` (min 32), `UPSTASH_REDIS_REST_URL` (`z.url()`), `UPSTASH_REDIS_REST_TOKEN`, `CSP_ENFORCE` and `ANALYTICS_ENABLED` (enums `"0"`/`"1"`, default `"0"`), parses an explicit object of `process.env` reads, and exports it as `env`. `zod` and `server-only` are now direct dependencies. `rate-limit.ts` and `client-key.ts` read from `env`; no other server code reads `process.env` (`next.config.ts` and `env.ts` are exempt, as specified; `playwright.config.ts` is test tooling).
+
+Decisions that go beyond the literal spec, each because of something found while testing:
+
+- **Absent is optional, present is strict.** If the rate-limit variables were required, `build` and `start` would crash without them, which breaks local dev, the Playwright `webServer` and Lighthouse CI, and contradicts the fail-open design of step 1.6. So a missing value keeps the feature off (rate limiting disabled, one warning), while a value that is set and wrong (a 31-character secret, a malformed URL, `ANALYTICS_ENABLED=true`) throws. `NODE_ENV` defaults to `development`.
+- **Blank means unset.** `KEY=` in a `.env` file arrives as `""`; without this, the shipped `.env.example` could not start the app.
+- **Together or none.** `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` and `RATE_LIMIT_SECRET` must all be set or all unset. A partial set would leave the limiter silently off while credentials look configured.
+- **The `KV_REST_API_URL` / `KV_REST_API_TOKEN` fallback is removed** (it was never documented and is not in the schema).
+- `SITE_HOST` and `ANALYTICS_ENABLED` are validated but nothing reads them yet.
+
+**Consequence worth knowing: an invalid environment makes every route return 500, static pages included.** Next evaluates the proxy module on all requests and importing `env` throws there (a runtime check showed `/`, `/work/*` and the API all returning 500, with a clear ZodError in the log that never contains the secret). Failing at import is inherent to this pattern. To make it fail at deploy instead of for visitors, `npm run build` now runs `scripts/check-env.mjs` first (`check:env`), which imports `env.ts` and exits 1 with a short issue list. It is chained inside the `build` script, not a `prebuild` hook: `.npmrc` has `ignore-scripts=true`, which also suppresses npm `pre`/`post` hooks (a hook version silently did nothing until tested). It only validates the environment present at build time, so it cannot catch variables that differ at runtime, and a host that overrides the build command to plain `next build` skips it. It needs Node >= 22.6 (`--experimental-strip-types`).
+
+Verified: a 15-case matrix of valid, blank and invalid configurations (no failing case echoes a secret); `import "server-only"` works inside `proxy.ts`; importing `@/env` from a client component fails the build (the first probe lived in an underscore-prefixed folder, which Next does not compile, so it proved nothing); the rate-limit suite passes 40 of 40 (38 existing, scenario E rewritten for the loud-failure behaviour, plus a partial-config case); `clientKey` still matches Node's own HMAC. The shipped `.env.example` validates as written.

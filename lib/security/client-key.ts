@@ -1,3 +1,5 @@
+import { env } from "@/env";
+
 /**
  * Privacy-preserving rate-limit key: an HMAC of the client IP, never the IP.
  * The raw address exists only in memory for the duration of this call.
@@ -5,7 +7,6 @@
 
 const FALLBACK_IP = "0.0.0.0";
 const KEY_LENGTH = 22; // 22 base64url characters = 132 bits
-const MIN_SECRET_LENGTH = 32;
 
 /** x-real-ip, else the first x-forwarded-for entry, else 0.0.0.0. */
 export function clientIp(headers: Headers): string {
@@ -42,12 +43,10 @@ function hmacKey(secret: string): Promise<CryptoKey> {
   return cached.key;
 }
 
-/** Throws if RATE_LIMIT_SECRET is missing or shorter than 32 characters. The message never contains the secret. */
+/** Throws if RATE_LIMIT_SECRET is not set (env.ts already rejects a set-but-short one). */
 export async function clientKey(req: Request): Promise<string> {
-  const secret = process.env.RATE_LIMIT_SECRET;
-  if (!secret || secret.length < MIN_SECRET_LENGTH) {
-    throw new Error(`RATE_LIMIT_SECRET must be set and at least ${MIN_SECRET_LENGTH} characters`);
-  }
+  const secret = env.RATE_LIMIT_SECRET;
+  if (!secret) throw new Error("RATE_LIMIT_SECRET is not set");
 
   const signature = await crypto.subtle.sign(
     "HMAC",
