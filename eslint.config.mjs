@@ -11,9 +11,6 @@ const PROCESS_ENV_ALLOWED = [
   "env.ts",
   "env.client.ts", // NEXT_PUBLIC_* must be read as literal process.env.X for Next to inline them
   "next.config.ts",
-  "lib/security/**",
-  "lib/telemetry/**",
-  "app/api/**",
   "playwright.config.ts", // test runner config, outside the app bundle
   ".claude/hooks/**", // Claude Code hook scripts read CLAUDE_PROJECT_DIR; not part of the app
   "tests/unit/**", // unit tests set the environment before importing env.ts
@@ -84,7 +81,7 @@ export default defineConfig([
         {
           object: "process",
           property: "env",
-          message: "Read configuration from env.ts. process.env is only allowed in env.ts, next.config.ts, lib/security, lib/telemetry and app/api.",
+          message: "Read configuration from env.ts (getEnv()). process.env is only allowed in env.ts, env.client.ts, next.config.ts, scripts and the test and tooling files listed above.",
         },
       ],
     },
@@ -96,5 +93,16 @@ export default defineConfig([
   {
     files: PROCESS_ENV_ALLOWED,
     rules: { "no-restricted-properties": "off" },
+  },
+  // Backend code reads configuration only through getEnv(). env.ts and scripts/** are outside
+  // server/**, so they stay allowed.
+  {
+    files: ["server/**/*.{ts,tsx,mts}"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { object: "process", property: "env", message: "Use getEnv()" },
+      ],
+    },
   },
 ]);

@@ -123,3 +123,37 @@ Package manager: **npm** (`package-lock.json`; no `pnpm-lock.yaml`). `.npmrc` se
 | Env check | `npm run check:env` |
 
 Baseline for all of these: `docs/backend/BASELINE.md` (every check passing, 0 audit findings).
+
+## Moves (sub-step 0.7)
+
+Every server-side helper above moved into `server/**` with `git mv` (history follows). Each old path now holds a one-line compatibility shim, `export * from "@/server/..."`, so every existing import keeps working. The shims are removed only after Phase 2 wires everything to the new paths. No `process.env` read existed in any moved file (they already used `env.ts`), so nothing needed `getEnv()`.
+
+| Old path (now a shim) | New path | Note |
+|---|---|---|
+| `lib/redis.ts` | `server/db/redis.ts` | Upstash client (already `server-only`) |
+| `lib/security/client-key.ts` | `server/security/client-key.ts` | HMAC of the client IP; added `server-only` |
+| `lib/security/rate-limit.ts` | `server/security/rate-limit.ts` | limiters; added `server-only`, imports the moved Redis client |
+| `lib/security/request.ts` | `server/security/request.ts` | `HttpError`, `assertSameOrigin`, `parseJson`; added `server-only` |
+| `lib/security/csp.ts` | `server/security/csp.ts` | CSP builder. **No `server-only`**: `next.config.ts` loads it outside Next |
+| `lib/security/headers.ts` | `server/security/headers.ts` | header set. **No `server-only`**: `next.config.ts` loads it outside Next |
+| `lib/contact/escape-html.ts` | `server/email/escape-html.ts` | escapes user text for email HTML; added `server-only` |
+| `lib/contact/send.ts` | `server/email/send-contact.ts` | Resend sender over `fetch` (already `server-only`); now imports the moved escaper and schema |
+| `lib/contact/schema.ts` | `server/validators/contact.ts` | contact form Zod schema, used only on the server; added `server-only` |
+| `lib/telemetry/collect.ts` | `server/services/telemetry/collect.ts` | counter keys, path normalizing, visitor hash (already `server-only`) |
+| `lib/telemetry/salt.ts` | `server/services/telemetry/salt.ts` | daily salt in Redis (already `server-only`); imports the moved Redis client |
+| `lib/telemetry/server-timing.ts` | `server/services/telemetry/server-timing.ts` | Server-Timing header builder; added `server-only` |
+
+**Changed lines per file** (checked by diffing each moved file against its original): only the added `import "server-only";` line and the internal imports that follow the moved modules. Five files are byte-identical to the original.
+
+**Deliberately not moved**
+- `lib/telemetry/rum.ts`: browser code, loaded by `components/islands/RumReporter.tsx`; it is not a server helper.
+- `lib/seo/schema.ts`: JSON-LD builder over static content, used by server components.
+- `env.ts`, `env.client.ts`: stay at the repo root (decision: no `src/`).
+- `proxy.ts` and `app/api/*/route.ts`: Next.js requires them at these paths. They still import through the shims.
+- `data/portfolio.ts`: stays where it is; it becomes the seed and fallback content in Phases 1 and 2.
+- `lib/utils.ts`, `lib/motion.ts`: UI helpers.
+
+**Other changes in this step**
+- `next.config.ts` imports `csp` and `headers` from `./server/security/*` directly. It runs outside Next's alias resolution, so it cannot use a shim.
+- `eslint.config.mjs`: a `server/**` block forbids `process.env` with the message "Use getEnv()". The old exemptions for `lib/security`, `lib/telemetry` and `app/api` are removed (lint stays clean, which confirms nothing there read `process.env`).
+- `tests/unit/hooks.mjs` mocks Redis at its new path, `@/server/db/redis`.

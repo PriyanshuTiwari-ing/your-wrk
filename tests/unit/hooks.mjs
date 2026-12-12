@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
-const MOCKS = { "@/lib/redis": "tests/unit/mock-redis.ts" };
+const MOCKS = { "@/server/db/redis": "tests/unit/mock-redis.ts" };
 
 export async function resolve(specifier, context, nextResolve) {
   // Next ships CommonJS entry points without an "exports" map, which Node's ESM resolver needs spelled out.

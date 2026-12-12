@@ -19,7 +19,7 @@ let clientIp: (headers: Headers) => string;
 
 before(async () => {
   ({ proxy } = await import("@/proxy"));
-  ({ clientKey, clientIp } = await import("@/lib/security/client-key"));
+  ({ clientKey, clientIp } = await import("@/server/security/client-key"));
 });
 
 beforeEach(() => {

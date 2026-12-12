@@ -12,7 +12,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [x] 0.4 Strict environment variable schema — commit: `feat(env): add strict server and client environment schemas` (all variables required, as chosen; root `env.ts`, no `src/`)
 - [x] 0.5 .env.example and secrets hygiene — commit: `chore(env): add documented .env.example and env check script` (also adds `.gitleaks.toml`: CI's history scan flagged a fake test value from an earlier commit)
 - [x] 0.6 Backend folder architecture and shared primitives — commit: `feat(server): add backend folder structure, error model and typed results` (`server/` and `shared/` at the repo root, no `src/`)
-- [ ] 0.7
+- [x] 0.7 Migrate existing backend code into the new structure — commit: `refactor(server): move backend helpers into src/server with compatibility re-exports` (paths are `server/**`, no `src/`; moves recorded in `AUDIT.md`)
 
 ## Phase 1 — Schema, migrations, database roles, real RLS, seed, rollback
 
