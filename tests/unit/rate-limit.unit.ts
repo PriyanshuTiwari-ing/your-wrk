@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { before, beforeEach, describe, it } from "node:test";
 import { NextRequest } from "next/server";
+import { dummyEnv } from "@/scripts/dummy-env.mjs";
 import { redisState, resetRedis } from "@/tests/unit/mock-redis";
 
-/** Written before any app module loads: env.ts parses process.env on import. */
+/** Written before any app module loads: env.ts reads process.env on first use. */
 const SECRET = "test-secret-0123456789-abcdefghijklmnop"; // 39 characters
-process.env["RATE_LIMIT_SECRET"] = SECRET;
-process.env["UPSTASH_REDIS_REST_URL"] = "https://mock.upstash.io";
-process.env["UPSTASH_REDIS_REST_TOKEN"] = "mock-token";
+Object.assign(process.env, dummyEnv, {
+  RATE_LIMIT_SECRET: SECRET,
+  UPSTASH_REDIS_REST_URL: "https://mock.upstash.io",
+  UPSTASH_REDIS_REST_TOKEN: "mock-token-0123456789-abcdef",
+});
 
 let proxy: (request: NextRequest) => Promise<Response>;
 let clientKey: (request: Request) => Promise<string>;
@@ -187,11 +190,10 @@ describe("RATE_LIMIT_SECRET validation (env.ts, run by `npm run check:env`)", ()
       {
         // A clean environment: no inherited variables that could mask or add a failure.
         env: {
+          ...dummyEnv,
           NODE_ENV: "test",
           PATH: process.env["PATH"] ?? "",
           RATE_LIMIT_SECRET: secret,
-          UPSTASH_REDIS_REST_URL: "https://mock.upstash.io",
-          UPSTASH_REDIS_REST_TOKEN: "mock-token",
         },
         encoding: "utf8",
       },

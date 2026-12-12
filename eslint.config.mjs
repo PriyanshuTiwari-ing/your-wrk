@@ -9,6 +9,7 @@ const SOURCE = ["**/*.{ts,tsx,mts}"];
 /** Where reading process.env is allowed. Everything else goes through env.ts. */
 const PROCESS_ENV_ALLOWED = [
   "env.ts",
+  "env.client.ts", // NEXT_PUBLIC_* must be read as literal process.env.X for Next to inline them
   "next.config.ts",
   "lib/security/**",
   "lib/telemetry/**",

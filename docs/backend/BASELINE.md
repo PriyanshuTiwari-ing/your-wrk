@@ -76,3 +76,12 @@ CSP builder and security headers (`lib/security/`), `proxy.ts` rate limiting for
 
 ## Layout decisions for this track
 No `src/` directory; server code goes in `server/**` and routes in `app/**` at the repo root. Extend `/api/contact`, `proxy.ts`, the rate limiter and the CSP rather than replacing them, and keep `tests/unit/` and the Playwright visual tests passing.
+
+## Environment for the checks (changed in step 0.4)
+From 0.4 every variable in `env.ts` is required, so `npm run build`, `npm run test:unit` and `npx playwright test` need them set. The numbers above were recorded before that. For local runs and CI use the fake values, which reach no real service:
+
+```bash
+set -a; . <(node scripts/print-dummy-env.mjs --shell); set +a
+```
+
+CI does this in the "Fake environment" step of `.github/workflows/quality.yml`. Playwright's web server and the unit tests load the same values from `scripts/dummy-env.mjs`. After the change: `tsc` and lint exit 0, 66 unit tests pass, the build exit 0 with an identical route table, and 44 Playwright tests pass.

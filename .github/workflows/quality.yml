@@ -26,6 +26,10 @@ jobs:
       - name: Install
         run: npm ci
 
+      # env.ts requires every variable. These are fake values that reach no real service.
+      - name: Fake environment
+        run: node scripts/print-dummy-env.mjs >> "$GITHUB_ENV"
+
       - name: Type check
         run: npx tsc --noEmit
 
