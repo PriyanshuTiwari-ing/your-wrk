@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { CopyEmailButton } from "@/components/CopyEmailButton";
+import { CopyEmailButton } from "@/components/islands/CopyEmailButton";
 import { ContactForm } from "@/components/islands/ContactForm";
 import { MagneticButton } from "@/components/islands/MagneticButton";
 import { Section } from "@/components/Section";

@@ -21,10 +21,10 @@ The sections below this one were recorded before Phases 1–4 landed and are par
 
 | File | Reason |
 |---|---|
-| `components/ThemeProvider.tsx` | `next-themes` context, `localStorage`, class on `<html>` |
-| `components/ThemeToggle.tsx` | `useTheme`, mount detection |
-| `components/HeaderClock.tsx` | `setInterval` clock, `Intl.DateTimeFormat` |
-| `components/CopyEmailButton.tsx` | `navigator.clipboard`, timers |
+| `components/islands/ThemeProvider.tsx` | `next-themes` context, `localStorage`, class on `<html>` |
+| `components/islands/ThemeToggle.tsx` | `useTheme`, mount detection |
+| `components/islands/HeaderClock.tsx` | `setInterval` clock, `Intl.DateTimeFormat` |
+| `components/islands/CopyEmailButton.tsx` | `navigator.clipboard`, timers |
 | `components/islands/MotionProvider.tsx` | `LazyMotion` / `MotionConfig` context |
 | `components/islands/SmoothScroll.tsx` | Lenis root instance, Motion `frame` loop, `matchMedia` |
 | `components/islands/Reveal.tsx` | `whileInView`, `useReducedMotion` |

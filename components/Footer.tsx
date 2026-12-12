@@ -1,4 +1,4 @@
-import { HeaderClock } from "@/components/HeaderClock";
+import { HeaderClock } from "@/components/islands/HeaderClock";
 import { ScrollToTopButton } from "@/components/islands/ScrollToTopButton";
 import { footer } from "@/data/portfolio";
 import { CONTAINER, GRID, cn } from "@/lib/utils";
