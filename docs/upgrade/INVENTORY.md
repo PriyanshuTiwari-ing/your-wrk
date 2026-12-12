@@ -352,3 +352,20 @@ Decisions beyond the literal spec, each to protect the data:
 Verified: 62 checks against the real Next server with a mock Redis, covering the early-outs (7 bot UAs, GPC), exactly what is written, one counters pipeline, counting semantics (same visitor 3x gives 3 views and 1 unique; different UA or IP gives 3 uniques), 18 validation and status cases, and Redis failure. The rate-limit suite still passes 40 of 40. **Caveats:** the mock's HyperLogLog keeps its elements in a set so it can count, whereas real Redis stores only hashed register bits, so that part of the sweep covers everything except HLL contents; nothing has run against real Upstash; the server-side half exists but nothing sends beacons yet (no client script).
 
 **Open point for the legal review:** the visitor hash is computed from IP and user agent, so processing still touches personal data momentarily even though nothing identifying is stored. Whether that falls under ePrivacy Art. 5(3) is the question the `ANALYTICS_ENABLED` gate exists for.
+
+### Step 3.4 RUM endpoint
+
+`app/api/rum/route.ts` (POST) accepts `text/plain` or `application/json` bodies of at most 8 KB, parses them as `z.array(z.strictObject({...})).max(10)` and writes one `console.log(JSON.stringify({ kind: "rum", ...metric }))` per metric, then returns 204. Nothing is stored.
+
+**The metric fields were cut off in the request, so these are assumptions** (the Web Vitals shape): `name` (`CLS` / `FCP` / `INP` / `LCP` / `TTFB`), `value` (finite number, 0 to 10,000,000), `delta` (finite number, +/-10,000,000), `rating` (`good` / `needs-improvement` / `poor`), `id` (`[\w-]+`, at most 200; web-vitals' random per-page-load id, kept so repeated reports of one metric can be de-duplicated), `navigationType` (the six web-vitals values) and `path` (at most 200, `[\w\-/.~%]*`). The 200-character cap applies to the free-text fields (`id`, `path`); the enums are fixed short literals.
+
+Decisions beyond the literal spec:
+- **Gated like the collector.** The whole phase ships behind `ANALYTICS_ENABLED`, so with it off the route returns 204 before parsing anything; it also returns 204 for `Sec-GPC: 1` and bot user agents. An empty array logs nothing.
+- **`path` is logged only after `normalizePath`**, the collector's helper, so a log line can only carry `/`, `/work/<known slug>` or `/other`, never an arbitrary client string.
+- **Same-origin only** (`assertSameOrigin`). A `text/plain` POST needs no CORS preflight, so without this any other site could send spam to it. The rate limiter (`beacon`) already covers `/api/rum`.
+- **`parseJson` gained optional `maxBytes` and `contentTypes`** instead of copying its bounded reader. Defaults are unchanged (16 KB, `application/json` only); the original 37 checks still pass, plus 12 new ones (49 in all).
+- Errors use the Phase 1 shape: 415 wrong type, 413 over 8 KB, 400 bad JSON, 422 schema failure, 403 cross-origin or missing `Origin`, each as `{ error: code }`.
+
+Verified against the real server with a mock Redis (49 checks): off by default; early-outs; `application/json` and `text/plain;charset=UTF-8` (what `sendBeacon` sends) both accepted; exactly one log line per metric with exactly the expected keys; 10 metrics logged, 11 rejected; the 8,192-byte boundary accepted and 8,193 rejected; 22 rejection cases log nothing; and a sweep of the output: no IP, no user agent, every line single-line valid JSON, control characters and an encoded newline cannot reach the log. The collector suite still passes 62 of 62.
+
+**Not yet:** nothing sends beacons (no client script), and what consumes these log lines depends on the host.

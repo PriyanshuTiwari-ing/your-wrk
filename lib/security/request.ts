@@ -64,23 +64,35 @@ async function readLimited(req: Request, limit: number): Promise<string | null> 
   return text + decoder.decode();
 }
 
+export type ParseJsonOptions = {
+  /** Largest body accepted, in bytes. Default 16 KB. */
+  maxBytes?: number;
+  /** Accepted media types, ignoring parameters such as charset. Default: application/json only. */
+  contentTypes?: readonly string[];
+};
+
 /**
  * Parses and validates a JSON body.
- *  - Content-Type must be application/json (parameters such as charset are ok): else 415
- *  - body over 16 KB, by Content-Length or by actual bytes read: 413
+ *  - Content-Type must be one of `options.contentTypes` (default application/json): else 415
+ *  - body over `options.maxBytes` (default 16 KB), by Content-Length or by actual bytes read: 413
  *  - not valid JSON (including an empty body): 400
  *  - schema.safeParse fails: 422, with no issue details attached
+ *
+ * `text/plain` is the one beacons need: navigator.sendBeacon with a string sends it,
+ * which avoids a CORS preflight.
  */
-export async function parseJson<T>(req: Request, schema: Schema<T>): Promise<T> {
+export async function parseJson<T>(req: Request, schema: Schema<T>, options: ParseJsonOptions = {}): Promise<T> {
+  const maxBytes = options.maxBytes ?? MAX_JSON_BYTES;
+  const contentTypes = options.contentTypes ?? ["application/json"];
   const mediaType = req.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-  if (mediaType !== "application/json") throw new HttpError(415, "unsupported_media_type");
+  if (!mediaType || !contentTypes.includes(mediaType)) throw new HttpError(415, "unsupported_media_type");
 
   const declared = Number(req.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_JSON_BYTES) {
+  if (Number.isFinite(declared) && declared > maxBytes) {
     throw new HttpError(413, "payload_too_large");
   }
 
-  const raw = await readLimited(req, MAX_JSON_BYTES);
+  const raw = await readLimited(req, maxBytes);
   if (raw === null) throw new HttpError(413, "payload_too_large");
 
   let data: unknown;
