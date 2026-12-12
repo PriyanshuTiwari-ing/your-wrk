@@ -419,3 +419,14 @@ Verified against the real server with a mock Redis: the success path returns all
 Verified locally (the workflow itself cannot run here): `lhci autorun` 12 runs, all assertions pass, and it failed correctly at 0.92 before the fix; `npm audit --audit-level=high` 0 vulnerabilities; `check:headers` 9/9; Playwright 32/32; tsc, lint, build clean; YAML parses.
 
 **Risk:** the visual baselines were captured in this Linux container. If CI's Chromium or fonts render differently, the first CI run may show pixel diffs; regenerate baselines on CI in a separate commit, not with an implementation change.
+
+## Step 3.8: privacy test
+
+`tests/quality.spec.ts` gained a `privacy` block: for each of the five routes (including the 404), after `networkidle`, `context.cookies()` must equal `[]` and `localStorage.length + sessionStorage.length` must be 0. A sixth test writes a cookie and a localStorage item and checks the same probes see them, so the assertions cannot pass because they are broken.
+
+Decisions:
+- **The default build runs with analytics off**, so a plain `npx playwright test` proves only that the site itself stores nothing. I also ran the block against a build with `ANALYTICS_ENABLED=1` (mock Redis): 12/12 passed while the collector recorded the page views (`pv:` counters for every route), so the telemetry client stores nothing either. CI does not do this second run yet; add an analytics-on build to the workflow if you want it enforced there.
+- **IndexedDB and Cache storage are not in this test** (not requested); `client-e2e` checks them for the telemetry path.
+- The theme toggle writes `theme` to localStorage only after a click, so the pages pass on load. Using the toggle is outside this test.
+
+Verified: 12/12 (6 tests × 2 projects) on the default build and on the analytics-on build; the full suite is 44/44; tsc, lint and build clean. The `.next` directory was rebuilt with the default settings afterwards.

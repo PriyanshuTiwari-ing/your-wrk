@@ -72,3 +72,31 @@ test.describe("cumulative layout shift", () => {
     expect(await readCls(page)).toBeGreaterThan(0);
   });
 });
+
+/**
+ * Privacy: visiting any route stores nothing in the browser. No cookies and
+ * nothing in localStorage or sessionStorage, whatever the telemetry setting.
+ */
+test.describe("privacy", () => {
+  for (const route of routes) {
+    test(`no cookies or web storage: ${route.name}`, async ({ page, context }) => {
+      await page.goto(route.path, { waitUntil: "networkidle" });
+
+      expect(await context.cookies()).toEqual([]);
+      const stored = await page.evaluate(() => localStorage.length + sessionStorage.length);
+      expect(stored).toBe(0);
+    });
+  }
+
+  /** Guards against the tests above passing because the check is broken. */
+  test("the check detects a cookie and stored data", async ({ page, context }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.evaluate(() => {
+      document.cookie = "probe=1";
+      localStorage.setItem("probe", "1");
+    });
+
+    expect((await context.cookies()).length).toBeGreaterThan(0);
+    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBeGreaterThan(0);
+  });
+});
