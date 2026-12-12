@@ -23,6 +23,9 @@ const PINS: Array<[string, string, "dependencies" | "devDependencies"]> = [
   ["@types/ws", "8.18.2", "devDependencies"],
   ["pg", "8.23.1", "dependencies"],
   ["@types/pg", "8.23.1", "devDependencies"],
+  // Added in step 1.4.
+  ["better-auth", "1.7.30", "dependencies"],
+  ["@better-auth/passkey", "1.7.30", "dependencies"],
 ];
 
 describe("database tooling pins (step 1.1)", () => {

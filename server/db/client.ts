@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/neon-serverless";
 import ws from "ws";
 import { getEnv } from "@/env";
 import * as schema from "./schema";
+import * as authSchema from "./schema/auth";
 
 /**
  * The one place that creates database connections.
@@ -41,10 +42,6 @@ function pool(kind: keyof PoolStore, connectionString: string): Pool {
   pools[kind] = created;
   return created;
 }
-
-// Better Auth's tables get their own module (schema/auth.ts) when they are defined. Until then the
-// empty barrel stands in, so that is the only line that changes.
-const authSchema = schema;
 
 /**
  * Do not import this. It runs queries as the login role, which has no privileges by design. Use

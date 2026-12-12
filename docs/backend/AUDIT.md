@@ -23,7 +23,7 @@ Read-only inventory of the repository at `410874f` on branch `backend/0-baseline
 
 Node 22.23.5, npm 10.9.9. No `engines` field in `package.json`.
 
-- **Database, ORM, auth, email SDK, bot check, object storage:** none installed (no drizzle, pg, postgres, neon, prisma, better-auth, resend, nodemailer, turnstile or aws-sdk packages). Email goes out through a plain `fetch` to Resend's REST API (`lib/contact/send.ts`), so there is no Resend package either.
+- **Database, ORM, auth, email SDK, bot check, object storage:** none installed *when this audit was taken (0.1); the database stack was added in 1.1 and Better Auth in 1.4, see "Pinned versions"* (no drizzle, pg, postgres, neon, prisma, better-auth, resend, nodemailer, turnstile or aws-sdk packages). Email goes out through a plain `fetch` to Resend's REST API (`lib/contact/send.ts`), so there is no Resend package either.
 - **Redis:** `@upstash/redis` and `@upstash/ratelimit` are used, optionally, for rate limiting and cookieless counters.
 
 ## b. Layout and alias
@@ -222,3 +222,35 @@ That script is not committed. The committed tests (`tests/unit/db.unit.ts`) run 
 5. **`appDbForHealth()` resolves or rejects**; it runs `select 1` as the login role with no role switch, and exposes no database handle.
 
 **Test support added:** `tests/unit/mock-neon.ts` (a recording fake `Pool` that re-exports the real driver) and two lines in `tests/unit/hooks.mjs` (swap the driver; resolve `./schema` to `schema/index.ts` the way TypeScript and Next do).
+
+### Added in sub-step 1.4
+
+| Package | Pinned | Kind | Published | Age on 2026-12-12 |
+|---|---|---|---|---|
+| `better-auth` | 1.7.30 | dependency | 2026-12-07 | 5 days |
+| `@better-auth/passkey` | 1.7.30 | dependency | 2026-12-07 | 5 days |
+
+Both are the registry's `latest` and the highest stable version. In this version the passkey plugin is a separate package, so it is installed alongside the core. The install added 46 packages and removed or changed none; all come from `registry.npmjs.org`, none has an install script, and `npm audit` is unchanged (the same single moderate advisory as in 1.1).
+
+## Auth schema (sub-step 1.4)
+
+| File | Role |
+|---|---|
+| `server/db/schema/auth.ts` | Six tables: `user`, `session`, `account`, `verification`, `two_factor`, `passkey`. Re-exported from `server/db/schema/index.ts`. |
+| `server/db/client.ts` | `authDb` now takes only `./schema/auth` as its schema (the placeholder from 1.2 is gone); `appDb` takes the whole barrel. |
+| `drizzle/0000_auth_tables.sql` | The first migration: six `CREATE TABLE`, four foreign keys, seven indexes, nothing else. Generated, never edited. |
+| `tests/unit/auth-schema.unit.ts` | Compares the schema to the library's own table definitions (see below), plus the migration and a drift guard. |
+
+**How the schema was derived.** Not from documentation: I asked the installed Better Auth 1.7.30 for its tables (`getAuthTables` from `better-auth/db`, with the admin, two-factor and passkey plugins) and for the Drizzle code its generator writes for Postgres. This schema follows that output, with three deliberate differences: every timestamp is `timestamptz` (the generator writes plain `timestamp`); `user.role` is `NOT NULL DEFAULT 'user'` with a check limiting it to `user` and `admin` (the generator writes a nullable column); and the relations block is left out because it uses `defineRelationsPart`, which the pinned Drizzle 0.45.4 does not export (checked). Property names are camelCase and column names snake_case, as the library's adapter and generator expect.
+
+**Verified on a real database** (a throwaway local Postgres 16, not any real environment). Drizzle's own migrator applied `drizzle/` cleanly. In the catalog: 15 `timestamptz` columns and no plain timestamp; `role` is `text NOT NULL DEFAULT 'user'`; the unique, check and foreign-key constraints exist. In behaviour: `'root'` and `'user,admin'` are rejected, duplicate emails and session tokens are rejected, an orphan session is rejected, and deleting a user cascades through all four child tables. Then Better Auth itself ran on this schema, and all 14 steps passed: email sign-up and sign-in, session read-back, the admin plugin (a plain user is refused; list, create, setRole, ban and unban with expiry, impersonation writing `session.impersonated_by`), two-factor enrolment, passkey and verification round-trips with exact timestamps, and cascade deletion.
+
+**Findings for later steps**
+1. **Two-factor has three columns that older documentation omits**, `verified`, `failed_verification_count` and `locked_until`, because this version of the library defines them.
+2. **Better Auth's own schema check verifies only that tables and columns exist.** It runs by default (`advanced.database.validateSchema`) and throws a "Drizzle schema mismatch", but a changed type, a dropped `NOT NULL`, a dropped `UNIQUE` and a missing index all pass it (tested). The unit test therefore compares every column's type, nullability, uniqueness, default, index and foreign key to the library's definition.
+3. **The role check does real work.** With the constraint removed, Better Auth (default admin plugin) accepted `setRole('superuser')` and the multi-role form `['admin','user']` (stored as `admin,user`). With it, the database refuses both. The refusal reaches the caller as a raw database error, so the app should validate roles first with `USER_ROLES` (exported from `auth.ts`) and answer a `VALIDATION` error.
+4. **Emails are normalized by the library.** A mixed-case sign-up is stored lower-case, a duplicate in another case is refused, and sign-in is case-insensitive, so the case-sensitive `UNIQUE (email)` is enough for everything that goes through Better Auth. A direct database write would bypass that.
+5. **`user` is a reserved word.** Drizzle quotes it; raw SQL, policies and grants must write `"user"`.
+6. **Personal and sensitive columns need restricted grants** (access model: the auth role only): `session.ip_address` and `user_agent` (personal data), `account.password` (a hash) and the OAuth tokens, `two_factor.secret` and `backup_codes`, `passkey.public_key`. The library has `advanced.ipAddress.disableIpTracking` but documents turning it off as "a security risk" that "may expose your application to abuse", so whether to keep IP addresses is a Phase 2 decision.
+7. **Better Auth telemetry is off by default**: it needs `BETTER_AUTH_TELEMETRY` or `telemetry.enabled`. Do not set either.
+8. **No relations are defined.** If the Phase 2 configuration enables joins, they need Drizzle relations, and a newer Drizzle than the pinned one.

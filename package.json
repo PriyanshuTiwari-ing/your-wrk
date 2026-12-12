@@ -18,9 +18,11 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@better-auth/passkey": "1.7.30",
     "@neondatabase/serverless": "1.2.2",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
+    "better-auth": "1.7.30",
     "bufferutil": "4.2.0",
     "clsx": "^2.1.1",
     "drizzle-orm": "0.45.4",

@@ -69,6 +69,13 @@ describe("pools and clients (server/db/client.ts)", () => {
     assert.equal(client.authDb.$client, fake.pools[1]);
   });
 
+  it("gives authDb exactly the auth tables, and appDb at least those plus whatever tables are added later", () => {
+    const auth = ["account", "passkey", "session", "twoFactor", "user", "verification"];
+    assert.deepEqual(Object.keys(client.authDb._.schema ?? {}).sort(), auth);
+    const appTables = Object.keys(client.appDb._.schema ?? {});
+    for (const table of auth) assert.ok(appTables.includes(table), `appDb does not know ${table}`);
+  });
+
   it("survives a hot reload: the module re-evaluates but opens no new pools", async () => {
     // A constant URL, never input: the query string makes Node evaluate the module a second time.
     // eslint-disable-next-line no-unsanitized/method
