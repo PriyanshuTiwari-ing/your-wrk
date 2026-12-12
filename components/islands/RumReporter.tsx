@@ -12,7 +12,7 @@ function loadRum(): Promise<Rum> | null {
   // Global Privacy Control: do not even download the telemetry code.
   if ((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true) return null;
   loading ??= new Promise<Rum>((resolve) => {
-    const go = () => resolve(import("@/lib/telemetry/rum"));
+    const go = () => { resolve(import("@/lib/telemetry/rum")); };
     if (document.readyState === "complete") go();
     else window.addEventListener("load", go, { once: true });
   });
@@ -25,13 +25,13 @@ export function RumReporter() {
   const tracked = useRef<string | null>(null);
 
   useEffect(() => {
-    void loadRum()?.then((rum) => rum.startRum());
+    void loadRum()?.then((rum) => { rum.startRum(); });
   }, []);
 
   useEffect(() => {
     if (tracked.current === pathname) return; // Strict Mode runs effects twice in development
     tracked.current = pathname;
-    void loadRum()?.then((rum) => rum.trackPageview());
+    void loadRum()?.then((rum) => { rum.trackPageview(); });
   }, [pathname]);
 
   return null;

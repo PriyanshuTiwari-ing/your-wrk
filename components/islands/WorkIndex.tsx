@@ -52,11 +52,13 @@ export function WorkIndex({ projects, index }: WorkIndexProps) {
       anchor={workSection.anchor}
       railExtra={preview}
     >
+      {/* Pointer and blur only clear the decorative preview; the links inside are the controls. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <ul
         role="list"
         className="border-b border-hairline"
-        onPointerLeave={() => setActive(null)}
-        onBlur={() => setActive(null)}
+        onPointerLeave={() => { setActive(null); }}
+        onBlur={() => { setActive(null); }}
       >
         {projects.map((project, i) => (
           <li key={project.slug} className="border-t border-hairline">
@@ -66,7 +68,7 @@ export function WorkIndex({ projects, index }: WorkIndexProps) {
               onPointerEnter={(event) => {
                 if (event.pointerType === "mouse") setActive(project.slug);
               }}
-              onFocus={() => setActive(project.slug)}
+              onFocus={() => { setActive(project.slug); }}
               className="group relative isolate grid select-none grid-cols-[2.25rem_1fr_auto] gap-x-4 py-7 before:absolute before:inset-y-0 before:-inset-x-4 before:-z-10 before:rounded-control before:bg-subtle before:opacity-0 before:transition-opacity before:duration-[160ms] before:ease-editorial hover:before:opacity-100 active:scale-[0.99] sm:grid-cols-[3rem_1fr_auto]"
             >
               <div className="col-span-3 mb-6 hoverable:hidden">

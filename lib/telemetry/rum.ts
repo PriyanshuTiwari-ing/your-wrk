@@ -137,7 +137,8 @@ export function compact(metric: AttributedMetric, pathname: string, origin: stri
     }
     case "CLS":
       return { ...base, largestShiftTarget: clean(metric.attribution.largestShiftTarget, MAX_SELECTOR) };
-    default:
+    case "FCP":
+    case "TTFB":
       return base;
   }
 }
@@ -173,7 +174,7 @@ function optedOut(): boolean {
 function send(url: string, json: string, type: "text/plain" | "application/json"): void {
   try {
     const body = type === "text/plain" ? json : new Blob([json], { type });
-    if (navigator.sendBeacon?.(url, body)) return;
+    if (typeof navigator.sendBeacon === "function" && navigator.sendBeacon(url, body)) return;
   } catch {
     // fall through to fetch
   }

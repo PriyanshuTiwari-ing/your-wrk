@@ -45,11 +45,11 @@ const nextConfig: NextConfig = {
   experimental: {
     sri: { algorithm: "sha256" },
   },
-  async rewrites() {
-    return { beforeFiles: [{ source: unknownWorkSlug, destination: "/__not-found" }] };
+  rewrites() {
+    return Promise.resolve({ beforeFiles: [{ source: unknownWorkSlug, destination: "/__not-found" }] });
   },
-  async headers() {
-    return [{ source: "/:path*", headers: [...securityHeaders, ...cspHeaders()] }];
+  headers() {
+    return Promise.resolve([{ source: "/:path*", headers: [...securityHeaders, ...cspHeaders()] }]);
   },
 };
 

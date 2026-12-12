@@ -12,7 +12,7 @@ const formatter = new Intl.DateTimeFormat("en-GB", {
 
 function subscribe(onChange: () => void) {
   const id = window.setInterval(onChange, 1000);
-  return () => window.clearInterval(id);
+  return () => { window.clearInterval(id); };
 }
 
 const getSnapshot = () => formatter.format(new Date());

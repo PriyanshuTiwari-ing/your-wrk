@@ -78,7 +78,7 @@ export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
 
   // Activity hides this route on close: reset so the next visit opens fresh.
   useLayoutEffect(() => {
-    return () => setClosing(false);
+    return () => { setClosing(false); };
   }, []);
 
   // Each project opens at the top of its own scroll area.
@@ -142,7 +142,7 @@ export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
       }
     }
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("keydown", onKeyDown); };
   }, [close]);
 
   return (

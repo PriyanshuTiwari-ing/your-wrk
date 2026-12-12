@@ -16,6 +16,8 @@ async function writeClipboard(text: string) {
     field.style.opacity = "0";
     document.body.appendChild(field);
     field.select();
+    // Deliberate fallback for browsers without the async Clipboard API.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     const ok = document.execCommand("copy");
     field.remove();
     return ok;
@@ -27,19 +29,21 @@ export function CopyEmailButton({ email }: { email: string }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => () => { window.clearTimeout(timer.current); }, []);
 
   async function copy() {
     if (!(await writeClipboard(email))) return;
     setCopied(true);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setCopied(false), 2000);
+    timer.current = window.setTimeout(() => { setCopied(false); }, 2000);
   }
 
   return (
     <button
       type="button"
-      onClick={copy}
+      onClick={() => {
+        void copy();
+      }}
       className="group inline-flex min-h-11 select-none items-center gap-3 rounded-control border border-strong px-4 text-ui text-ink transition-colors duration-[160ms] ease-editorial hover:border-ink active:scale-[0.97]"
     >
       <Copy className="size-4 text-muted" strokeWidth={1.5} aria-hidden="true" />

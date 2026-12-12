@@ -22,7 +22,7 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     }
 
     frame.setup(update, true);
-    return () => cancelFrame(update);
+    return () => { cancelFrame(update); };
   }, [reduced]);
 
   // Lenis sits beside `children`, not around them: no extra DOM, and `children`

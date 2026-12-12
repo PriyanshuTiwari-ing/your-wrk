@@ -15,7 +15,7 @@ import { BOT_UA, normalizePath } from "@/lib/telemetry/collect";
  */
 const NUMBER_LIMIT = 10_000_000; // generous for milliseconds, far below anything meaningful
 
-const ms = z.number().finite().min(0).max(NUMBER_LIMIT);
+const ms = z.number().min(0).max(NUMBER_LIMIT);
 /** Selectors and invokers: any text up to 200 characters, but no control or line-separator characters. */
 const text = z.string().max(200).regex(/^[^\u0000-\u001f\u007f\u2028\u2029]*$/);
 /** Script URLs carry no query string, fragment or whitespace. */

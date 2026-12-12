@@ -18,7 +18,7 @@ export function ThemeToggle() {
     <button
       type="button"
       aria-label={label}
-      onClick={() => setTheme(isDark ? "light" : "dark")}
+      onClick={() => { setTheme(isDark ? "light" : "dark"); }}
       className="inline-flex size-11 select-none items-center justify-center rounded-control text-ink transition-colors duration-[160ms] ease-editorial active:scale-[0.97] hover:text-accent"
     >
       {/* Icons swap through CSS, so server and client markup are identical. */}

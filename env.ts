@@ -32,7 +32,7 @@ const schema = z
       return set === 0 || set === 3;
     },
     {
-      message:
+      error:
         "UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN and RATE_LIMIT_SECRET must be set together, or none of them",
       path: ["RATE_LIMIT_SECRET"],
     },
@@ -41,7 +41,7 @@ const schema = z
     // Switching analytics on without somewhere to count would silently do nothing.
     (e) => e.ANALYTICS_ENABLED === "0" || Boolean(e.SITE_HOST && e.UPSTASH_REDIS_REST_URL),
     {
-      message: "ANALYTICS_ENABLED=1 requires SITE_HOST and the Upstash variables",
+      error: "ANALYTICS_ENABLED=1 requires SITE_HOST and the Upstash variables",
       path: ["ANALYTICS_ENABLED"],
     },
   );

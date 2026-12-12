@@ -54,7 +54,7 @@ export function AnchorFocus() {
 
       let id: string;
       try {
-        id = decodeURIComponent(link.getAttribute("href")!.slice(1));
+        id = decodeURIComponent((link.getAttribute("href") ?? "").slice(1));
       } catch {
         return; // malformed escape: leave it to the browser
       }
@@ -66,7 +66,7 @@ export function AnchorFocus() {
     }
 
     document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    return () => { document.removeEventListener("click", onClick); };
   }, [lenis]);
 
   return null;
