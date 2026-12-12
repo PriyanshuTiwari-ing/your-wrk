@@ -58,21 +58,22 @@ export default function RootLayout({ children, drawer }: LayoutProps<"/">) {
       <body className="min-h-dvh font-sans">
         <ThemeProvider>
           <MotionProvider>
-            <SmoothScroll />
-            <a
-              href="#main"
-              className="text-ui fixed left-4 top-4 z-[60] -translate-y-20 rounded-control bg-accent px-4 py-3 text-accent-ink focus:translate-y-0"
-            >
-              Skip to content
-            </a>
-            <div id="app-root" className="flex min-h-dvh flex-col">
-              <Header />
-              <main id="main" className="flex-1">
-                {children}
-              </main>
-              <Footer />
-            </div>
-            {drawer}
+            <SmoothScroll>
+              <a
+                href="#main"
+                className="text-ui fixed left-4 top-4 z-[60] -translate-y-20 rounded-control bg-accent px-4 py-3 text-accent-ink focus:translate-y-0"
+              >
+                Skip to content
+              </a>
+              <div id="app-root" className="flex min-h-dvh flex-col">
+                <Header />
+                <main id="main" className="flex-1">
+                  {children}
+                </main>
+                <Footer />
+              </div>
+              {drawer}
+            </SmoothScroll>
           </MotionProvider>
         </ThemeProvider>
       </body>

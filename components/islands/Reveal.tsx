@@ -1,6 +1,7 @@
 "use client"; // IntersectionObserver via whileInView, matchMedia for reduced motion
 
-import { m, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
+import { useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { DURATION, EDITORIAL_EASE, heroContainer, heroItem, sectionReveal } from "@/lib/motion";
 

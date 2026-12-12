@@ -2,14 +2,14 @@
 
 import { ReactLenis, type LenisRef } from "lenis/react";
 import { cancelFrame, frame, useReducedMotion, type FrameData } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 /**
  * One RAF for everything: Lenis is stepped from Motion's `setup` phase, which
  * runs before Motion reads scroll-linked values, so there is no 1-frame lag.
  * Not mounted at all under prefers-reduced-motion: scrolling stays native.
  */
-export function SmoothScroll() {
+export function SmoothScroll({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
   const lenisRef = useRef<LenisRef>(null);
 
@@ -24,19 +24,24 @@ export function SmoothScroll() {
     return () => cancelFrame(update);
   }, [reduced]);
 
-  if (reduced) return null;
-
+  // Lenis sits beside `children`, not around them: no extra DOM, and `children`
+  // keeps the same position whether or not Lenis is mounted, so it never remounts.
   return (
-    <ReactLenis
-      root
-      ref={lenisRef}
-      options={{
-        autoRaf: false,
-        lerp: 0.085,
-        smoothWheel: true,
-        syncTouch: false, // keep native iOS momentum
-        anchors: true,
-      }}
-    />
+    <>
+      {reduced ? null : (
+        <ReactLenis
+          root
+          ref={lenisRef}
+          options={{
+            autoRaf: false,
+            lerp: 0.085,
+            smoothWheel: true,
+            syncTouch: false, // keep native iOS momentum
+            anchors: true,
+          }}
+        />
+      )}
+      {children}
+    </>
   );
 }

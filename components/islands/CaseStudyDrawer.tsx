@@ -2,7 +2,8 @@
 
 import { useLenis } from "lenis/react";
 import { X } from "lucide-react";
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,

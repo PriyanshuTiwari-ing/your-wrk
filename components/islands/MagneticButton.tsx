@@ -1,6 +1,7 @@
 "use client"; // pointer events, matchMedia, getBoundingClientRect
 
-import { m, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import * as m from "motion/react-m";
+import { useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import type { PointerEvent, ReactNode } from "react";
 import { MAGNETIC_MAX, MAGNETIC_SPRING, pressTransition } from "@/lib/motion";
 import { cn } from "@/lib/utils";

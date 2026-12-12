@@ -171,3 +171,26 @@ The pasted snippet differed from the existing code in ways that were **deliberat
 | Lenis always mounted | not mounted under `prefers-reduced-motion: reduce` | Stricter than relying on `respectReducedMotion`; covered by the interaction suite |
 
 The snippet's JSX body and option values were lost in transit, so `anchors: true` is inferred (the default is `false`, and the plan says it is "fixed"). **A/B result** (9 scenarios: four nav links, the hero button, the skip link, nav then browser Back, nav then Back to top, wheel scroll): identical final scroll positions, landing offsets, history entries (+1 per click) and settle times (within one 40ms sample) with and without it. In practice it is a no-op for `AnchorLink`, and it makes any plain `#hash` link smooth too.
+
+### Step 2.4 LazyMotion
+
+Done as specified, except that the feature bundle is loaded **synchronously** (measured, see below):
+
+- `components/islands/motion-features.ts` default-exports `domAnimation`. `domMax` is not needed: nothing in the app uses `layout`, `layoutId` or drag (checked by grep).
+- `MotionProvider` imports it and passes it to `LazyMotion` (`strict`), inside `MotionConfig reducedMotion="user"`. `LazyMotion` was already in place; the file is the new part.
+- Codemod: the app already used `m.*` everywhere (no full `motion.` components), so the change was `import { m } from "motion/react"` to `import * as m from "motion/react-m"` in `MagneticButton`, `CaseStudyDrawer`, `WorkIndex` and `Reveal` (hooks and `AnimatePresence` still come from `motion/react`). Every animation prop and value is untouched.
+- Root layout is now `ThemeProvider > MotionProvider > SmoothScroll > (skip link, #app-root, drawer slot)`, with no added DOM. `SmoothScroll` takes `children` and renders Lenis beside them in a fragment (not around them), so `children` keeps a fixed position. File names stay PascalCase (`MotionProvider.tsx`, `SmoothScroll.tsx`) as in 2.3.
+
+**Why not the async loader** (`features={() => import("./motion-features").then((m) => m.default)}`, the pattern in Motion's docs). Mobile viewport, 7 runs each, median:
+
+| | JS transferred | Hero heading fully visible, slow-4G + 4x CPU | unthrottled |
+|---|---|---|---|
+| Before step 2.4 | 206.3 KB / 10 files | 2907 ms (2841 to 3204) | 537 ms |
+| **Sync + `react-m` (shipped)** | **205.9 KB / 10 files** | **2866 ms (2849 to 2978)** | 570 ms (543 to 596, noise) |
+| Async loader | 214.5 KB / 12 files | 3012 ms (2961 to 3043) | 552 ms |
+
+The async variant is larger (+8 KB from chunk overhead) and slower: the waterfall shows two extra chunks (8.9 KB + 17.2 KB) requested only at about 2.3 s, after the main scripts finish and hydration starts, because the hero reveals via Motion on mount and needs the features immediately. It would pay off once the hero no longer depends on Motion for its first paint.
+
+**Related, not changed here:** the hero heading starts at `opacity: 0` (server HTML) and is only revealed after hydration, about 2.9 s on slow-4G/4x CPU, which conflicts with the plan's rule 2 (never start the LCP element at opacity 0). That is a separate step, and it is the precondition for switching to the async loader.
+
+`prefers-reduced-motion` is read once on load: toggling it at runtime does not mount or unmount Lenis (existing behaviour of Motion's `useReducedMotion`).
