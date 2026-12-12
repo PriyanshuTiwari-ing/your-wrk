@@ -32,22 +32,22 @@ export type RumPayload = {
   nt: string;
   p: string;
   // INP
-  interactionTarget?: string;
-  interactionType?: "pointer" | "keyboard";
-  inputDelay?: number;
-  processingDuration?: number;
-  presentationDelay?: number;
-  longestScriptSourceURL?: string;
-  longestScriptInvoker?: string;
-  totalStyleAndLayoutDuration?: number;
+  interactionTarget?: string | undefined;
+  interactionType?: "pointer" | "keyboard" | undefined;
+  inputDelay?: number | undefined;
+  processingDuration?: number | undefined;
+  presentationDelay?: number | undefined;
+  longestScriptSourceURL?: string | undefined;
+  longestScriptInvoker?: string | undefined;
+  totalStyleAndLayoutDuration?: number | undefined;
   // LCP
-  target?: string;
-  timeToFirstByte?: number;
-  resourceLoadDelay?: number;
-  resourceLoadDuration?: number;
-  elementRenderDelay?: number;
+  target?: string | undefined;
+  timeToFirstByte?: number | undefined;
+  resourceLoadDelay?: number | undefined;
+  resourceLoadDuration?: number | undefined;
+  elementRenderDelay?: number | undefined;
   // CLS
-  largestShiftTarget?: string;
+  largestShiftTarget?: string | undefined;
 };
 
 const MAX_SELECTOR = 120;

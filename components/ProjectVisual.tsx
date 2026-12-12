@@ -20,7 +20,7 @@ function ArrowRight({ x1, x2, y }: { x1: number; x2: number; y: number }) {
   );
 }
 
-type NodeProps = { x: number; y: number; w: number; h: number; title: string; sub: string; accent?: boolean };
+type NodeProps = { x: number; y: number; w: number; h: number; title: string; sub: string; accent?: boolean | undefined };
 
 function Node({ x, y, w, h, title, sub, accent = false }: NodeProps) {
   return (

@@ -210,7 +210,9 @@ export function getProject(slug: string) {
 
 export function getNextProject(slug: string) {
   const index = projects.findIndex((project) => project.slug === slug);
-  return projects[(index + 1) % projects.length];
+  const next = projects[(index + 1) % projects.length];
+  if (!next) throw new Error("There are no projects");
+  return next;
 }
 
 export function getProjectIndex(slug: string) {
@@ -366,7 +368,10 @@ export const footer = {
 export const showJourney = milestones.length >= 2;
 export const showProof = quotes.length > 0;
 
-export function getSectionIndices() {
+export type SectionKey = "work" | "about" | "capabilities" | "journey" | "proof" | "contact";
+
+/** 1-based section numbers. `journey` and `proof` are only present while those sections are shown. */
+export function getSectionIndices(): Record<SectionKey, number> {
   const order = [
     "work",
     "about",
@@ -375,5 +380,5 @@ export function getSectionIndices() {
     ...(showProof ? ["proof"] : []),
     "contact",
   ];
-  return Object.fromEntries(order.map((key, i) => [key, i + 1])) as Record<string, number>;
+  return Object.fromEntries(order.map((key, i) => [key, i + 1])) as Record<SectionKey, number>;
 }

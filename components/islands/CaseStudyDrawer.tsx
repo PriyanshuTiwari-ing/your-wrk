@@ -129,9 +129,9 @@ export function CaseStudyDrawer({ slug, children }: CaseStudyDrawerProps) {
       }
       if (event.key !== "Tab" || !panelRef.current) return;
       const items = Array.from(panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-      if (items.length === 0) return;
       const first = items[0];
-      const last = items[items.length - 1];
+      const last = items.at(-1);
+      if (!first || !last) return;
       const current = document.activeElement;
       if (event.shiftKey && (current === first || current === panelRef.current)) {
         event.preventDefault();

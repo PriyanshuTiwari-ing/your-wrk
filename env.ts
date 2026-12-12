@@ -50,11 +50,11 @@ const schema = z
 const read = (value: string | undefined) => (value === "" ? undefined : value);
 
 export const env = schema.parse({
-  NODE_ENV: read(process.env.NODE_ENV),
-  SITE_HOST: read(process.env.SITE_HOST),
-  RATE_LIMIT_SECRET: read(process.env.RATE_LIMIT_SECRET),
-  UPSTASH_REDIS_REST_URL: read(process.env.UPSTASH_REDIS_REST_URL),
-  UPSTASH_REDIS_REST_TOKEN: read(process.env.UPSTASH_REDIS_REST_TOKEN),
-  CSP_ENFORCE: read(process.env.CSP_ENFORCE),
-  ANALYTICS_ENABLED: read(process.env.ANALYTICS_ENABLED),
+  NODE_ENV: read(process.env["NODE_ENV"]),
+  SITE_HOST: read(process.env["SITE_HOST"]),
+  RATE_LIMIT_SECRET: read(process.env["RATE_LIMIT_SECRET"]),
+  UPSTASH_REDIS_REST_URL: read(process.env["UPSTASH_REDIS_REST_URL"]),
+  UPSTASH_REDIS_REST_TOKEN: read(process.env["UPSTASH_REDIS_REST_TOKEN"]),
+  CSP_ENFORCE: read(process.env["CSP_ENFORCE"]),
+  ANALYTICS_ENABLED: read(process.env["ANALYTICS_ENABLED"]),
 });

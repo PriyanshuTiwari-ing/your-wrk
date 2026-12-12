@@ -33,7 +33,7 @@ async function readLimited(request: Request, limit: number): Promise<string | nu
 }
 
 export async function POST(request: Request) {
-  const mediaType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+  const mediaType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
   if (!ACCEPTED.has(mediaType)) {
     return new Response(null, { status: 415, headers: NO_STORE });
   }

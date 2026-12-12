@@ -4,7 +4,7 @@ import { buildCsp } from "./lib/security/csp";
 import { securityHeaders } from "./lib/security/headers";
 
 const isDev = process.env.NODE_ENV === "development";
-const enforceCsp = process.env.CSP_ENFORCE === "1";
+const enforceCsp = process.env["CSP_ENFORCE"] === "1";
 const trustedTypes = "require-trusted-types-for 'script'";
 
 /**
@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  typedRoutes: true,
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 90],

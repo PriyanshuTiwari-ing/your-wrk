@@ -84,7 +84,7 @@ export type ParseJsonOptions = {
 export async function parseJson<T>(req: Request, schema: Schema<T>, options: ParseJsonOptions = {}): Promise<T> {
   const maxBytes = options.maxBytes ?? MAX_JSON_BYTES;
   const contentTypes = options.contentTypes ?? ["application/json"];
-  const mediaType = req.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  const mediaType = req.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   if (!mediaType || !contentTypes.includes(mediaType)) throw new HttpError(415, "unsupported_media_type");
 
   const declared = Number(req.headers.get("content-length"));
