@@ -49,5 +49,26 @@ _Pending. Record the chosen option, the date and who decided._
 ## Follow-up once decided
 
 - Update `lib/security/csp.ts`, `next.config.ts` and `docs/upgrade/INVENTORY.md`.
-- Restore the 4.6 CSP test so it passes on every route (`git stash list` on `upgrade/4-gpu-a11y`; saved copy at the end of this conversation's scratchpad is not durable).
+- Restore the 4.6 CSP test so it passes on every route (it is in `git stash list` on `upgrade/4-gpu-a11y`, and quoted below because a stash is easy to lose).
 - Flip `CSP_ENFORCE=1` only after a clean report-only period with real traffic.
+
+## Appendix: the parked test (append to `tests/quality.spec.ts`)
+
+```ts
+/** The report-only CSP and Trusted Types must stay quiet: any violation shows up as a console message. */
+test.describe("content security policy", () => {
+  for (const route of routes) {
+    test(`no CSP or Trusted Types console messages: ${route.name}`, async ({ page }) => {
+      const messages: string[] = [];
+      page.on("console", (message) => messages.push(message.text()));
+      page.on("pageerror", (error) => messages.push(error.message));
+
+      await page.goto(route.path, { waitUntil: "networkidle" });
+      await page.mouse.wheel(0, 4000);
+      await page.waitForTimeout(1000);
+
+      expect(messages.filter((text) => /Content Security Policy|Trusted Type/i.test(text))).toEqual([]);
+    });
+  }
+});
+```
