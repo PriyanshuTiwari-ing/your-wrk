@@ -387,3 +387,16 @@ Decisions and assumptions:
 Verified (mocks only, real Upstash is unreachable here): 40/40 unit checks (rounding, attribution, truncation, paths, referrer, chunking); 63/63 RUM route checks; 31/31 real-browser checks on the ON build (one `{p,r}` beacon, no RUM before hide, page views `/` → `/work/editorial-storefront` → `/`, empty storage and cookie jar, batches ≤10 and ≤8 KB, Redis counters, GPC sends nothing and downloads nothing, bot UA records nothing) and OFF build (nothing sent, chunk never fetched). Playwright 32/32 on the default build.
 
 Limits of the test: Playwright cannot read Blob beacon bodies, so bodies were recorded by wrapping `sendBeacon` in the page, while method and content type were checked on the wire. The hide was a synthetic `visibilitychange`, not a real navigation (Playwright does not report beacons sent during unload); the `pagehide` listener shares the same `flush`.
+
+## Step 3.6: Server-Timing
+
+`lib/telemetry/server-timing.ts` exports `ServerTiming` with `measure(name, fn)` (sync or async; records `name;dur=x.x` in milliseconds, also when `fn` throws), `header()` (entries joined with `, `) and a small `applyTo(headers)` helper that sets `Server-Timing` only when something was measured. Metric names are sanitised to HTTP tokens.
+
+Used in dynamic route handlers only, and only where there is per-request work: `/api/collect` reports `parse`, `salt`, `hash` and `redis`. `/api/rum` and `/api/csp-report` do a single parse and a log line, so I left them alone rather than add noise.
+
+Decisions:
+- **Early 204s and the cross-origin 403 carry no header**: they do no timed work.
+- **The header is visible to the caller**, which is the page's own beacon. It exposes step durations only: no keys, hashes, salt or paths. Names are fixed literals.
+- Not used for static pages or `proxy.ts`.
+
+Verified against the real server with a mock Redis: the success path returns all four entries in order; a 422 returns `parse` only; the 403, the Sec-GPC 204 and both static pages return no header; collector suite still 62/62; Playwright 32/32; tsc, lint and build clean.

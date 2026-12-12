@@ -5,6 +5,7 @@ import { clientIp } from "@/lib/security/client-key";
 import { HttpError, assertSameOrigin, parseJson } from "@/lib/security/request";
 import { BOT_UA, COUNTER_TTL_SECONDS, keys, normalizePath, referrerHost, visitorHash } from "@/lib/telemetry/collect";
 import { dailySalt, utcDay } from "@/lib/telemetry/salt";
+import { ServerTiming } from "@/lib/telemetry/server-timing";
 
 /**
  * Cookieless, IP-free page-view counter. Stores only aggregate counts: page
@@ -22,7 +23,12 @@ const bodySchema = z.strictObject({
 });
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const noContent = () => new Response(null, { status: 204, headers: NO_STORE });
+const noContent = (timing?: ServerTiming) => respond(new Response(null, { status: 204, headers: NO_STORE }), timing);
+
+function respond(response: Response, timing?: ServerTiming): Response {
+  timing?.applyTo(response.headers);
+  return response;
+}
 
 let warned = false;
 function warnOnce(message: string) {
@@ -37,19 +43,20 @@ export async function POST(request: Request) {
     return noContent();
   }
 
+  const timing = new ServerTiming(); // only the work below; the early 204s above do none
   try {
     assertSameOrigin(request);
-    const body = await parseJson(request, bodySchema);
+    const body = await timing.measure("parse", () => parseJson(request, bodySchema));
 
     const siteHost = env.SITE_HOST;
     const redis = getRedis();
     const day = utcDay();
-    const salt = redis && siteHost ? await dailySalt(day) : null;
-    if (!redis || !siteHost || !salt) return noContent(); // fail closed: record nothing
+    const salt = redis && siteHost ? await timing.measure("salt", () => dailySalt(day)) : null;
+    if (!redis || !siteHost || !salt) return noContent(timing); // fail closed: record nothing
 
     const path = normalizePath(body.p);
     const referrer = referrerHost(body.r, siteHost);
-    const visitor = await visitorHash(salt, siteHost, clientIp(request.headers), ua);
+    const visitor = await timing.measure("hash", () => visitorHash(salt, siteHost, clientIp(request.headers), ua));
 
     const pageViews = keys.pageViews(day);
     const uniques = keys.uniques(day, path);
@@ -61,16 +68,16 @@ export async function POST(request: Request) {
     }
 
     try {
-      await pipeline.exec();
+      await timing.measure("redis", () => pipeline.exec());
     } catch {
       warnOnce("Redis write failed; nothing recorded");
     }
-    return noContent();
+    return noContent(timing);
   } catch (error) {
     if (error instanceof HttpError) {
-      return Response.json({ error: error.code }, { status: error.status, headers: NO_STORE });
+      return respond(Response.json({ error: error.code }, { status: error.status, headers: NO_STORE }), timing);
     }
     warnOnce("unexpected error");
-    return Response.json({ error: "internal" }, { status: 500, headers: NO_STORE });
+    return respond(Response.json({ error: "internal" }, { status: 500, headers: NO_STORE }), timing);
   }
 }
