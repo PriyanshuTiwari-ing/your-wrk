@@ -8,12 +8,14 @@
     "start": "next start",
     "lint": "eslint",
     "check:headers": "node scripts/check-headers.mjs",
-    "check:env": "node --conditions=react-server --experimental-strip-types --no-warnings scripts/check-env.mjs"
+    "check:env": "node --conditions=react-server --experimental-strip-types --no-warnings scripts/check-env.mjs",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
     "lenis": "^1.3.30",
     "lucide-react": "^1.91.0",
     "motion": "^15.0.2",
@@ -33,6 +35,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "eslint-plugin-jsx-a11y": "^6.10.2",
