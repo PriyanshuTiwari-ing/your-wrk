@@ -156,3 +156,18 @@ Moved with `git mv` (history kept) into `components/islands/`; names, exports an
 
 - **Scope:** the step covers Lenis/Motion client code, so four client files remain in `components/`: `ThemeProvider`, `ThemeToggle`, `HeaderClock`, `CopyEmailButton` (none use Lenis or Motion). Conflict 1 above is therefore only partly resolved (8 of 12 client files are in `islands/`).
 - **Boundary audit** (19 use sites of client components from server files): every prop is a string, boolean, number, a serializable array (`WorkIndex projects`) or `children`. No function props, and no JSX passed except through `children`. `Section` (shared by server pages and the client `WorkIndex`) receives its `railExtra` JSX from within the client file, which is allowed.
+
+### Step 2.3 Lenis on Motion's frame loop
+
+`components/islands/SmoothScroll.tsx` already drove Lenis from Motion's frame loop with `autoRaf: false`, so the only code change is `anchors: true` (the one option the plan fixes that was not already set). Existing options are carried over exactly: `lerp: 0.085`, `smoothWheel: true` (no `duration` or `easing` were ever set), `syncTouch: false`. `respectReducedMotion` is not set, so it stays at its default (`true`).
+
+The pasted snippet differed from the existing code in ways that were **deliberately not applied**:
+
+| Snippet | Kept instead | Why |
+|---|---|---|
+| `frame.update(update, true)` | `frame.setup(update, true)` | `update` runs after Motion's `read` step, so any scroll-linked Motion value would lag by one frame. The project spec says never to use it. (The app has no scroll-linked values today, so this is future-proofing, not a measured difference.) |
+| `smooth-scroll.tsx`, `{children}` wrapper | `SmoothScroll.tsx`, a sibling that renders no children | Matches repo naming. Wrapping children would remount the whole tree whenever the reduced-motion state changes |
+| `import 'lenis/dist/lenis.css'` in the component | one `@import` in `app/globals.css` | A second import would duplicate the stylesheet |
+| Lenis always mounted | not mounted under `prefers-reduced-motion: reduce` | Stricter than relying on `respectReducedMotion`; covered by the interaction suite |
+
+The snippet's JSX body and option values were lost in transit, so `anchors: true` is inferred (the default is `false`, and the plan says it is "fixed"). **A/B result** (9 scenarios: four nav links, the hero button, the skip link, nav then browser Back, nav then Back to top, wheel scroll): identical final scroll positions, landing offsets, history entries (+1 per click) and settle times (within one 40ms sample) with and without it. In practice it is a no-op for `AnchorLink`, and it makes any plain `#hash` link smooth too.

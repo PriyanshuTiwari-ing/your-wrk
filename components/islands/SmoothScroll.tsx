@@ -34,7 +34,8 @@ export function SmoothScroll() {
         autoRaf: false,
         lerp: 0.085,
         smoothWheel: true,
-        syncTouch: false,
+        syncTouch: false, // keep native iOS momentum
+        anchors: true,
       }}
     />
   );
