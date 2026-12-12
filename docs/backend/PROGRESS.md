@@ -1,0 +1,78 @@
+# Backend progress
+
+Branch: `feat/backend-foundation` (0.1 was done on `backend/0-baseline`). Baseline: `docs/backend/BASELINE.md`. Inventory: `docs/backend/AUDIT.md`.
+
+A sub-step is ticked here in the same commit that completes it. A commit cannot contain its own hash, so the entry names the commit by its message; `git log --oneline -- <file>` finds the hash. Titles are added as each sub-step's block is supplied (`BACKEND_PLAN.md` is not in the repository).
+
+## Phase 0 — Audit, branch, environment safety, clean folder structure
+
+- [x] 0.1 Backend audit (read-only) — commit: `docs(backend): audit existing backend and add progress tracker`
+- [x] 0.2 Feature branch and green baseline — commit: `docs(backend): record pre-existing baseline`
+- [x] 0.3 Project memory and loop-safe hooks — commit: `chore(claude): add project rules and loop-safe guard hooks` (both hooks registered: the baseline has no `tsc` errors)
+- [x] 0.4 Strict environment variable schema — commit: `feat(env): add strict server and client environment schemas` (all variables required, as chosen; root `env.ts`, no `src/`)
+- [x] 0.5 .env.example and secrets hygiene — commit: `chore(env): add documented .env.example and env check script` (also adds `.gitleaks.toml`: CI's history scan flagged a fake test value from an earlier commit)
+- [x] 0.6 Backend folder architecture and shared primitives — commit: `feat(server): add backend folder structure, error model and typed results` (`server/` and `shared/` at the repo root, no `src/`)
+- [x] 0.7 Migrate existing backend code into the new structure — commit: `refactor(server): move backend helpers into src/server with compatibility re-exports` (paths are `server/**`, no `src/`; moves recorded in `AUDIT.md`)
+
+## Phase 1 — Schema, migrations, database roles, real RLS, seed, rollback
+
+- [x] 1.1 Install and pin database dependencies — commit: `chore(db): pin drizzle, neon driver and tooling` (drizzle-orm 0.45.4 and drizzle-kit 0.31.11: latest stable is 0.x, 1.0 is still rc; one moderate dev-only esbuild advisory recorded in `AUDIT.md`)
+- [x] 1.2 Database clients with role-scoped transactions — commit: `feat(db): add neon pools and role-scoped transaction helper` (`appDb` import and network-in-transaction enforced by ESLint; verified on a real Postgres 16, see `AUDIT.md`)
+- [x] 1.3 Drizzle Kit config and migration folder — commit: `chore(db): configure drizzle-kit and migration conventions` (config also rejects pooled hosts and app roles; empty journal generated so the migrator can read the folder; rules in `docs/backend/MIGRATIONS.md`)
+- [x] 1.4 Auth schema (Better Auth compatible) — commit: `feat(db): add auth tables schema` (six tables derived from Better Auth 1.7.30 itself and checked against it; first migration `0000_auth_tables`; verified on a real Postgres)
+- [x] 1.5 Portfolio content schema — commit: `feat(db): add case study, revision and media schema` (migration `0001_content_tables`; the three existing projects seed losslessly, verified on a real Postgres; mapping in `AUDIT.md`)
+- [ ] 1.6
+- [ ] 1.7
+- [ ] 1.8
+- [ ] 1.9
+- [ ] 1.10
+- [ ] 1.11
+- [ ] 1.12
+- [ ] 1.13
+
+## Phase 2 — Validation, intake pipeline, email, auth, admin, CMS, media
+
+- [ ] 2.1
+- [ ] 2.2
+- [ ] 2.3
+- [ ] 2.4
+- [ ] 2.5
+- [ ] 2.6
+- [ ] 2.7
+- [ ] 2.8
+- [ ] 2.9
+- [ ] 2.10
+- [ ] 2.11
+- [ ] 2.12
+- [ ] 2.13
+- [ ] 2.14
+- [ ] 2.15
+- [ ] 2.16
+- [ ] 2.17
+
+## Phase 3 — Rate limits, origin checks, CSP alignment, logging, resilience, webhooks
+
+- [ ] 3.1
+- [ ] 3.2
+- [ ] 3.3
+- [ ] 3.4
+- [ ] 3.5
+- [ ] 3.6
+- [ ] 3.7
+- [ ] 3.8
+
+## Phase 4 — Unit, integration, RLS, auth and E2E tests; health; CI; backup; launch
+
+- [ ] 4.1
+- [ ] 4.2
+- [ ] 4.3
+- [ ] 4.4
+- [ ] 4.5
+- [ ] 4.6
+- [ ] 4.7
+- [ ] 4.8
+- [ ] 4.9
+- [ ] 4.10
+- [ ] 4.11
+- [ ] 4.12
+

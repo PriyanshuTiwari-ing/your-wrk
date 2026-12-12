@@ -9,12 +9,25 @@ const SOURCE = ["**/*.{ts,tsx,mts}"];
 /** Where reading process.env is allowed. Everything else goes through env.ts. */
 const PROCESS_ENV_ALLOWED = [
   "env.ts",
+  "env.client.ts", // NEXT_PUBLIC_* must be read as literal process.env.X for Next to inline them
   "next.config.ts",
-  "lib/security/**",
-  "lib/telemetry/**",
-  "app/api/**",
   "playwright.config.ts", // test runner config, outside the app bundle
+  "drizzle.config.ts", // drizzle-kit CLI config: runs outside the app and cannot use env.ts (it needs every variable)
+  ".claude/hooks/**", // Claude Code hook scripts read CLAUDE_PROJECT_DIR; not part of the app
+  "tests/unit/**", // unit tests set the environment before importing env.ts
 ];
+
+const MOTION_IMPORT = {
+  name: "motion/react",
+  importNames: ["motion"],
+  message: "Use the lightweight `m` component from motion/react-m (LazyMotion).",
+};
+
+const APP_DB_MESSAGE =
+  "appDb runs queries as the login role, which has no privileges by design. Use withTx() or appDbForHealth() from @/server/db/tx. Only server/db/tx.ts may import appDb.";
+
+const NO_IO_IN_TX_MESSAGE =
+  "No network calls (fetch, email) inside a withTx callback: they hold a connection and a transaction open while they wait. Do the I/O before or after withTx.";
 
 export default defineConfig([
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "playwright-report/**", "test-results/**", ".lighthouseci/**"]),
@@ -50,6 +63,8 @@ export default defineConfig([
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
     },
   },
+  // node:test's describe/it return promises that the runner itself awaits.
+  { files: ["tests/unit/**/*.ts"], rules: { "@typescript-eslint/no-floating-promises": "off" } },
   {
     rules: {
       "no-eval": "error",
@@ -61,17 +76,23 @@ export default defineConfig([
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
           message: "Raw HTML is only allowed in components/seo/json-ld.tsx, where JSON is escaped.",
         },
+        // Direct calls only: a helper that fetches on the callback's behalf is not caught here.
+        {
+          selector: "CallExpression[callee.name='withTx'] CallExpression[callee.name=/^(fetch|send[A-Z].*)$/]",
+          message: NO_IO_IN_TX_MESSAGE,
+        },
+        {
+          selector:
+            "CallExpression[callee.name='withTx'] CallExpression[callee.object.name='globalThis'][callee.property.name='fetch']",
+          message: NO_IO_IN_TX_MESSAGE,
+        },
       ],
       "no-restricted-imports": [
         "error",
         {
-          paths: [
-            {
-              name: "motion/react",
-              importNames: ["motion"],
-              message: "Use the lightweight `m` component from motion/react-m (LazyMotion).",
-            },
-          ],
+          paths: [MOTION_IMPORT],
+          // Matches @/server/db/client and any relative path to the same module.
+          patterns: [{ group: ["**/db/client", "./client"], importNames: ["appDb"], message: APP_DB_MESSAGE }],
         },
       ],
       "no-restricted-properties": [
@@ -79,7 +100,7 @@ export default defineConfig([
         {
           object: "process",
           property: "env",
-          message: "Read configuration from env.ts. process.env is only allowed in env.ts, next.config.ts, lib/security, lib/telemetry and app/api.",
+          message: "Read configuration from env.ts (getEnv()). process.env is only allowed in env.ts, env.client.ts, next.config.ts, scripts and the test and tooling files listed above.",
         },
       ],
     },
@@ -91,5 +112,22 @@ export default defineConfig([
   {
     files: PROCESS_ENV_ALLOWED,
     rules: { "no-restricted-properties": "off" },
+  },
+  // The transaction helper is the one legitimate importer of appDb; tests of the db layer may import it too.
+  // Re-declare the motion restriction, because a rule's options replace the earlier ones rather than merge.
+  {
+    files: ["server/db/tx.ts", "tests/**/*.{ts,mts}"],
+    rules: { "no-restricted-imports": ["error", { paths: [MOTION_IMPORT] }] },
+  },
+  // Backend code reads configuration only through getEnv(). env.ts and scripts/** are outside
+  // server/**, so they stay allowed.
+  {
+    files: ["server/**/*.{ts,tsx,mts}"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { object: "process", property: "env", message: "Use getEnv()" },
+      ],
+    },
   },
 ]);

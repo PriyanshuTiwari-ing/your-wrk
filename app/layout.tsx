@@ -6,7 +6,7 @@ import { MotionProvider } from "@/components/islands/MotionProvider";
 import { JsonLd } from "@/components/seo/json-ld";
 import { RumReporter } from "@/components/islands/RumReporter";
 import { SmoothScroll } from "@/components/islands/SmoothScroll";
-import { ThemeProvider } from "@/components/ThemeProvider";
+import { ThemeProvider } from "@/components/islands/ThemeProvider";
 import { site } from "@/data/portfolio";
 import { siteGraph } from "@/lib/seo/schema";
 import { env } from "@/env";

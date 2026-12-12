@@ -5,8 +5,29 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1797110247283,
-      "tag": "0000_crm_tables",
+      "when": 1797108854426,
+      "tag": "0000_auth_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797109524714,
+      "tag": "0001_content_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797110553273,
+      "tag": "0002_crm_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797110553922,
+      "tag": "0003_roles_and_grants",
       "breakpoints": true
     }
   ]

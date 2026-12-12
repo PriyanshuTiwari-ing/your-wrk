@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import { projects } from "./data/portfolio";
-import { buildCsp } from "./lib/security/csp";
-import { securityHeaders } from "./lib/security/headers";
+import { buildCsp } from "./server/security/csp";
+import { securityHeaders } from "./server/security/headers";
 
 const isDev = process.env.NODE_ENV === "development";
 const enforceCsp = process.env["CSP_ENFORCE"] === "1";

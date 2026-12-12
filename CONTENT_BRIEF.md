@@ -88,6 +88,9 @@ Voice: first person, plain verbs, concrete nouns. No buzzwords (the ban list is 
 - SLA `[SLOT]`: `I reply within one business day, IST.`
 - CTA `Book a scoping call →` · copy button `hello@savriol.com` `[SLOT]` → `Copied ✓`
 - Channels: `Email` · `GitHub [SLOT]` · `LinkedIn [SLOT]` · `Cal.com [SLOT]` (each is hidden while its URL is empty)
+- Form (below the CTA row, above the channels): lead-in `Or send the details now.` · fields `Name` · `Email` · `Subject (optional)` · `Message` · button `Send message →` (while sending `Sending…`)
+- Form success: `Message sent.` · `I reply within one business day, IST.` (reuses the SLA line)
+- Form errors: `Couldn't send that. Email hello@savriol.com instead.` (server or network failure, address from the Email channel) · `Something looked off. Wait a moment and try again.` (rejected input or sent too fast) · `Too many messages. Try again in a few minutes.` (rate limit)
 
 ## Footer
 - Left: `© 2026 Priyanshu Tiwari · Savriol` / `Set in Plus Jakarta Sans, Inter and JetBrains Mono. Built with Next.js.`
