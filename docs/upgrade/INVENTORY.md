@@ -277,3 +277,21 @@ Two companions were added, because the specified sequence alone leaves gaps (fou
 Result: 22 quality tests pass, 66 of 66 across three repeats, and the 10 visual tests still pass.
 
 **Environment note:** CLS is exactly 0 on a fast local server. As found in step 2.7, on a machine that has Arial and a slow font fetch, a late font swap can add up to about 0.007, so a strict `toBe(0)` could flake under heavy network throttling (not an issue against `next start` on localhost).
+
+---
+
+## Gate 2 (end of Phase 2)
+
+Run on `upgrade/2-performance` at `dbea934`.
+
+| Check | Result |
+|---|---|
+| `tsc`, lint, build | pass. `/`, the three case studies and the 404 are static (`○`); `◐` is only the shell for unknown slugs; the only dynamic entries are `/api/csp-report` and the proxy |
+| `framer-motion` / `import { motion }` / `@studio-freight` in code | none. (The plan's single-quoted grep patterns match nothing in this repo, which uses double quotes, so both quote styles were searched; the pattern finds the legitimate `motion/react-m` imports.) There is no `src/`, so the paths were `app components lib data tests scripts` |
+| `"use client"` outside `components/islands` | 4 files, each with a browser-API reason: `ThemeProvider` and `ThemeToggle` (next-themes: `localStorage`, `<html>` class), `HeaderClock` (`setInterval`), `CopyEmailButton` (`navigator.clipboard`). They use neither Lenis nor Motion, so step 2.2 left them in place. The other 8 client files are in `islands/` |
+| `npx playwright test` | 32 of 32 (10 visual, 22 CLS) |
+| `npx @lhci/cli autorun` | pass: 6 runs (home and a case study, 3 each), mobile with Lighthouse's simulated slow-4G and 4x CPU |
+
+Lighthouse CI numbers: performance **1.00** in all 6 runs; LCP **754 to 913 ms** (limit 1200); CLS **0.0000** in all 6; FCP equals LCP (908 ms home, 754 ms case study) because the heading and paragraph are visible at first paint since step 2.5; TBT 40 to 72 ms. LHCI's own assertion results: 0 failures.
+
+**The LHCI config is a stand-in.** The plan says "see 3.5 config", which does not exist yet, so the run used a temporary config kept outside the repo that encodes the three gate thresholds (performance >= 0.95, CLS 0, LCP <= 1200 ms) against `npm run start`, using the container's Chromium. Step 3.5 should replace it. It runs on localhost, so it measures this build, not a deployed host (CDN, TLS, geography), and the container has no Arial (see step 2.7).
