@@ -84,6 +84,10 @@ Every table in `public` has row-level security enabled **and forced** (`0004_rls
 
 The policies for the Better Auth tables are created only when the `savriol_auth` login role exists. On a database where it did not exist when `0004` ran, those tables stay fully denied; create the role and add the policies in a new migration.
 
+## Seeding
+
+`npm run db:seed` loads the case studies from `data/portfolio.ts` using the mapping in `tests/unit/content-mapping.ts`. It is idempotent: `ON CONFLICT (slug) DO NOTHING`, so a second run reports `inserted 0` and an edit made in the admin is never overwritten. It seeds no users and no admins. It connects as the owner (`DATABASE_URL_MIGRATE`, unpooled, same checks as `db:migrate`) and writes as `app_admin` inside one transaction, so row-level security applies. The owner created `app_admin`, so it holds ADMIN OPTION but not the right to `SET ROLE` to it (PostgreSQL 16); the transaction grants itself that right and revokes it again before committing. `data/seed-fallback.ts` re-exports the same content for the runtime fallback.
+
 ## Where things live
 
 | Path | What it is |

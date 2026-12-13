@@ -27,7 +27,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [ ] 1.9
 - [ ] 1.10
 - [ ] 1.11
-- [ ] 1.12
+- [x] 1.12 Idempotent seed from existing portfolio data — commit: `feat(db): add idempotent content seed from existing portfolio data` (`scripts/db-seed.ts`, `data/seed-fallback.ts`; owner connection, writes as `app_admin`; verified twice on a real Postgres 16 with a non-superuser owner)
 - [ ] 1.13
 
 ## Phase 2 — Validation, intake pipeline, email, auth, admin, CMS, media
