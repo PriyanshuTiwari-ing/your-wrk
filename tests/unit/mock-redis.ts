@@ -64,9 +64,46 @@ function tokenBucket(keys: string[], args: number[]): [number, number, number] {
   return [remaining, refilledAt + interval, maxTokens];
 }
 
+/** Plain keys, for Better Auth's secondary storage: value and expiry (epoch ms, 0 = none). */
+const strings = new Map<string, { value: unknown; expiresAt: number }>();
+
+function live(key: string, now: number) {
+  const entry = strings.get(key);
+  if (entry && entry.expiresAt !== 0 && entry.expiresAt <= now) strings.delete(key);
+  return strings.get(key);
+}
+
 class MockRedis {
-  async eval(_script: string, keys: string[], args: unknown[]): Promise<unknown> {
+  get(key: string): Promise<unknown> {
+    return Promise.resolve(live(key, Date.now())?.value ?? null);
+  }
+
+  set(key: string, value: unknown, options?: { ex?: number }): Promise<string> {
+    strings.set(key, { value, expiresAt: options?.ex ? Date.now() + options.ex * 1000 : 0 });
+    return Promise.resolve("OK");
+  }
+
+  del(key: string): Promise<number> {
+    return Promise.resolve(strings.delete(key) ? 1 : 0);
+  }
+
+  getdel(key: string): Promise<unknown> {
+    const entry = live(key, Date.now());
+    strings.delete(key);
+    return Promise.resolve(entry?.value ?? null);
+  }
+
+  async eval(script: string, keys: string[], args: unknown[]): Promise<unknown> {
     redisState.evalCalls += 1;
+    // Better Auth's atomic counter: INCR, and EXPIRE only when the counter was just created.
+    if (script.includes('redis.call("INCR"')) {
+      const key = keys[0] ?? "";
+      const now = Date.now();
+      const entry = live(key, now);
+      const value = Number(entry?.value ?? 0) + 1;
+      strings.set(key, { value, expiresAt: entry ? entry.expiresAt : now + Number(args[0]) * 1000 });
+      return value;
+    }
     for (const key of keys) redisState.keysSeen.add(key);
 
     if (redisState.mode === "error") throw new Error("ECONNREFUSED mock redis is down");
@@ -87,6 +124,7 @@ export function getRedis(): MockRedis {
 /** Clears limiter state between tests. */
 export function resetRedis(): void {
   counters.clear();
+  strings.clear();
   buckets.clear();
   redisState.mode = "ok";
   redisState.delayMs = 0;
