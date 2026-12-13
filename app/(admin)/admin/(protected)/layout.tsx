@@ -18,6 +18,9 @@ async function Shell({ children }: { children: ReactNode }) {
             <Link href="/admin" className="text-ui text-ink">
               Admin
             </Link>
+            <Link href="/admin/leads" className="text-ui text-muted hover:text-ink">
+              Leads
+            </Link>
           </nav>
           <div className="flex items-center gap-4">
             <span className="tabular-meta text-meta text-muted">{admin.email}</span>

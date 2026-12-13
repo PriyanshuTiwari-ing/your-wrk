@@ -44,7 +44,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [x] 2.10 Auth route, client and admin bootstrap — commit: `feat(auth): add auth route, admin client and bootstrap script` (`app/api/auth/[...all]/route.ts`, `lib/auth-client.ts`, `scripts/create-admin.ts`, `npm run admin:create`; bootstrap verified on a real Postgres 16: first run creates the admin, the second refuses, `--force-additional` allows another)
 - [x] 2.11 Authorization guards and proxy redirect — commit: `feat(auth): add server-side admin guards and optimistic proxy redirect` (`server/security/auth-guard.ts`, `proxy.ts` matcher now covers pages, rate limiting still `/api/` only; checked on a real `next start`)
 - [x] 2.12 Isolated admin shell and login — commit: `feat(admin): add isolated admin shell, login and mfa setup` (two root layouts: `(site)` and `(admin)`, see `AUDIT.md` "Route groups"; `qrcode.react` 4.2.0 added for the setup QR; the guard lives in `(protected)/layout.tsx`, not `admin/layout.tsx`, because a guard there would also wrap the sign-in page; the sign-in and TOTP flow has not been run end to end)
-- [ ] 2.13
+- [x] 2.13 Leads management — commit: `feat(admin): add lead management with keyset pagination and occ` (`server/services/admin-leads.ts`, pages and action under `app/(admin)/admin/(protected)/leads/`, `GET /api/admin/leads`; no free-text note on a status change, because audit metadata must stay free of personal data; paging, two-tab conflict and the audit row verified on a real Postgres 16; a forged cookie gets 401 JSON from `/api/admin/leads`)
 - [ ] 2.14
 - [ ] 2.15
 - [ ] 2.16
