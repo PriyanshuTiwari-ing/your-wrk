@@ -77,6 +77,16 @@ export default defineConfig([
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
           message: "Raw HTML is only allowed in components/seo/json-ld.tsx, where JSON is escaped.",
         },
+        // SQL goes through Drizzle with bound parameters. sql.raw splices text into the query: an injection sink.
+        {
+          selector: "MemberExpression[object.name='sql'][property.name='raw']",
+          message: "sql.raw is banned: it puts text into the query. Use the query builder or sql`...${value}` (bound parameters).",
+        },
+        // Renaming the import would hide sql.raw from the selector above.
+        {
+          selector: "ImportDeclaration[source.value=/^drizzle-orm/] > ImportSpecifier[imported.name='sql'][local.name!='sql']",
+          message: "Import `sql` from drizzle-orm without renaming it, so the sql.raw ban can see it.",
+        },
         // Direct calls only: a helper that fetches on the callback's behalf is not caught here.
         {
           selector: "CallExpression[callee.name='withTx'] CallExpression[callee.name=/^(fetch|send[A-Z].*)$/]",
