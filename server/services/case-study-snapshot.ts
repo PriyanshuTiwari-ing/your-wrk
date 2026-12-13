@@ -1,3 +1,4 @@
+import "server-only";
 import type { CaseStudy } from "@/server/db/queries/case-studies";
 
 /** Pure helpers of the case-study CMS, apart from the service so they can be tested without a request. */

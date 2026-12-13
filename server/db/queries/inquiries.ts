@@ -1,3 +1,4 @@
+import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { inquiries, inquiryStatus } from "../schema/index";
 import { afterCursor, clampLimit, cursorTimestamp, parseCursor, toPage, type Cursor, type Page } from "./keyset";
@@ -92,4 +93,3 @@ export async function setEmailStatus(
   const rows = await tx.update(inquiries).set(column).where(eq(inquiries.id, id)).returning({ id: inquiries.id });
   return rows.length > 0;
 }
-

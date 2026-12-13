@@ -1,3 +1,4 @@
+import "server-only";
 import { and, count, eq, gte, isNull, sql } from "drizzle-orm";
 import { caseStudies } from "../schema/content";
 import { inquiries, outboxEvents } from "../schema/crm";

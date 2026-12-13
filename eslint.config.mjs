@@ -30,12 +30,12 @@ const NO_IO_IN_TX_MESSAGE =
   "No network calls (fetch, email) inside a withTx callback: they hold a connection and a transaction open while they wait. Do the I/O before or after withTx.";
 
 /**
- * Import sources that must never reach the browser: the server directory (except errors.ts, which holds no secrets and
- * says client code may import it), the server-only environment, the server-only marker package, and the lib/ re-exports
+ * Import sources that must never reach the browser: the server directory (except errors.ts and result.ts, which hold no secrets and
+ * are meant for client code to import), the server-only environment, the server-only marker package, and the lib/ re-exports
  * of server code. `\x2F` is a slash: esquery regex literals cannot contain a bare one.
  */
 const SERVER_ONLY_SOURCE =
-  "^(@\\x2Fserver(?!\\x2Ferrors$)(\\x2F|$)|@\\x2Fenv$|(\\.\\.?\\x2F)+env$|server-only$|@\\x2Flib\\x2F(redis|security\\x2F|contact\\x2F|telemetry\\x2F(collect|salt|server-timing))|(\\.\\.?\\x2F)+(.*\\x2F)?server\\x2F)";
+  "^(@\\x2Fserver(?!\\x2F(errors|result)$)(\\x2F|$)|@\\x2Fenv$|(\\.\\.?\\x2F)+env$|server-only$|@\\x2Flib\\x2F(redis|security\\x2F|contact\\x2F|telemetry\\x2F(collect|salt|server-timing))|(\\.\\.?\\x2F)+(.*\\x2F)?server\\x2F)";
 const CLIENT_BOUNDARY_MESSAGE =
   "Server code must not reach the browser: this file ships to it. Call a Server Action or a route handler instead, or import types with `import type`.";
 

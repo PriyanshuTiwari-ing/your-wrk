@@ -1,3 +1,4 @@
+import "server-only";
 import { auditLogs } from "../schema/index";
 import type { Tx } from "@/server/db/tx";
 

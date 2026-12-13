@@ -36,6 +36,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Server-only markers
+        run: npm run check:server-only
+
       - name: Unit tests (vitest)
         run: npm run test:unit -- --coverage
 

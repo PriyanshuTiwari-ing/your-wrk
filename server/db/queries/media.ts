@@ -1,3 +1,4 @@
+import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { mediaAssets } from "../schema/content";
 import type { Tx } from "@/server/db/tx";

@@ -11,6 +11,7 @@
     "check:headers": "node scripts/check-headers.mjs",
     "env:check": "tsx --conditions=react-server scripts/env-check.ts",
     "check:env": "node --conditions=react-server --experimental-strip-types --no-warnings scripts/check-env.mjs",
+    "check:server-only": "node scripts/check-server-only.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:check": "drizzle-kit check",
