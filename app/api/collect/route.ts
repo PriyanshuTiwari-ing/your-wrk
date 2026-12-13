@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { env } from "@/env";
+import { requestLog } from "@/lib/log/logger";
 import { getRedis } from "@/lib/redis";
 import { clientIp } from "@/lib/security/client-key";
 import { HttpError, assertSameOrigin, parseJson } from "@/lib/security/request";
@@ -31,10 +32,11 @@ function respond(response: Response, timing?: ServerTiming): Response {
 }
 
 let warned = false;
-function warnOnce(message: string) {
+/** One warning per process, carrying the first affected request's id. */
+function warnOnce(request: Request, message: string) {
   if (warned) return;
   warned = true;
-  console.warn(`collect: ${message}`);
+  requestLog(request).warn({ component: "collect" }, message);
 }
 
 export async function POST(request: Request) {
@@ -70,14 +72,14 @@ export async function POST(request: Request) {
     try {
       await timing.measure("redis", () => pipeline.exec());
     } catch {
-      warnOnce("Redis write failed; nothing recorded");
+      warnOnce(request, "Redis write failed; nothing recorded");
     }
     return noContent(timing);
   } catch (error) {
     if (error instanceof HttpError) {
       return respond(Response.json({ error: error.code }, { status: error.status, headers: NO_STORE }), timing);
     }
-    warnOnce("unexpected error");
+    warnOnce(request, "unexpected error");
     return respond(Response.json({ error: "internal" }, { status: 500, headers: NO_STORE }), timing);
   }
 }

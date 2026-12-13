@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { env } from "@/env";
+import { requestLog } from "@/lib/log/logger";
 import { HttpError, assertSameOrigin, parseJson } from "@/lib/security/request";
 import { BOT_UA, normalizePath } from "@/lib/telemetry/collect";
 
@@ -73,13 +74,14 @@ export async function POST(request: Request) {
 
   try {
     assertSameOrigin(request);
+    const log = requestLog(request);
     const metrics = await parseJson(request, bodySchema, {
       maxBytes: 8 * 1024,
       contentTypes: ["application/json", "text/plain"],
     });
 
     for (const metric of metrics) {
-      console.log(JSON.stringify({ kind: "rum", ...metric, p: normalizePath(metric.p) }));
+      log.info({ kind: "rum", ...metric, p: normalizePath(metric.p) }, "rum");
     }
     return noContent();
   } catch (error) {
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
     }
     if (!warned) {
       warned = true;
-      console.warn("rum: unexpected error");
+      requestLog(request).warn({ component: "rum" }, "unexpected error");
     }
     return Response.json({ error: "internal" }, { status: 500, headers: NO_STORE });
   }

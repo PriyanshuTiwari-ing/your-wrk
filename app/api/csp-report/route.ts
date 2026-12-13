@@ -3,6 +3,7 @@
  * (application/csp-report) and the Reporting API `report-to` POST
  * (application/reports+json). Fire-and-forget: browsers ignore the response.
  */
+import { requestLog } from "@/lib/log/logger";
 
 const MAX_BYTES = 8 * 1024;
 const SAMPLE_RATE = 0.2;
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
     } catch {
       // Not JSON: log the raw text (already capped at 8 KB).
     }
-    console.warn("csp_report", body);
+    requestLog(request).warn({ kind: "csp_report", report: body }, "csp report");
   }
 
   return new Response(null, { status: 204, headers: NO_STORE });

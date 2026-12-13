@@ -1,4 +1,5 @@
 import "server-only";
+import { logger } from "@/lib/log/logger";
 import { getRedis } from "@/lib/redis";
 
 /** 48 hours. A salt must never outlive this, in Redis or anywhere else. */
@@ -38,7 +39,7 @@ let warned = false;
 function warnOnce(message: string) {
   if (warned) return;
   warned = true;
-  console.warn(`telemetry_salt: ${message}`);
+  logger.warn({ component: "telemetry_salt" }, message);
 }
 
 /**

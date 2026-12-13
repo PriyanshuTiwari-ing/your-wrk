@@ -1,6 +1,7 @@
 import "server-only";
 import { env } from "@/env";
 import { AppError } from "@/lib/errors";
+import { logger } from "@/lib/log/logger";
 
 /**
  * Origin and Fetch Metadata checks for state-changing Route Handlers.
@@ -40,7 +41,7 @@ export function assertSameOrigin(request: Request): void {
   const allowed = allowedOrigins();
   if (allowed.size === 0 && !warned) {
     warned = true;
-    console.warn("origin: APP_URL is not set; refusing every request that carries an Origin header");
+    logger.warn({ component: "origin" }, "APP_URL is not set; refusing every request that carries an Origin header");
   }
 
   const origin = request.headers.get("origin");

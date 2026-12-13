@@ -1,6 +1,7 @@
 import { Ratelimit } from "@upstash/ratelimit";
 import { env } from "@/env";
 import { AppError } from "@/lib/errors";
+import { logger } from "@/lib/log/logger";
 import { getRedis } from "@/lib/redis";
 import { clientKey } from "@/lib/security/client-key";
 
@@ -75,7 +76,7 @@ const warned = new Set<string>();
 function warnOnce(message: string) {
   if (warned.has(message)) return;
   warned.add(message);
-  console.warn(`rate_limit: ${message}`);
+  logger.warn({ component: "rate_limit" }, message);
 }
 
 let limiters: Record<LimiterName, Ratelimit> | null | undefined;

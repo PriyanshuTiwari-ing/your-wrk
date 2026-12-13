@@ -92,6 +92,11 @@ export default defineConfig([
     },
   },
   {
+    // Server code logs through lib/log/logger.ts (redacted JSON, request ids), never the console.
+    files: ["lib/**/*.ts", "app/api/**/*.ts", "proxy.ts", "env.ts"],
+    rules: { "no-console": "error" },
+  },
+  {
     files: ["components/seo/json-ld.tsx"],
     rules: { "no-restricted-syntax": ["error", SQL_RAW] }, // HTML_SINK is the one exemption; SQL_RAW has none
   },
