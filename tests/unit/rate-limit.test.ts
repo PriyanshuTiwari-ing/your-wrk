@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The Upstash client and Ratelimit class are replaced; the limiter-selection and fail-open logic is the real code.
 // How the real sliding-window / token-bucket behave against Redis is covered by the integration project.
 const state = vi.hoisted(
-  (): { redis: object | null; outcome: Record<string, unknown> | Error; constructed: string[] } => ({
+  (): { redis: object | null; outcome: Record<string, unknown> | Error; constructed: string[]; warn: ReturnType<typeof vi.fn> } => ({
     redis: {},
     outcome: { success: true, limit: 5, remaining: 4, reset: 123 },
     constructed: [],
+    warn: vi.fn(),
   }),
 );
 
 vi.mock("@/server/db/redis", () => ({ getRedis: () => state.redis }));
+vi.mock("@/server/log/logger", () => ({ logger: { warn: state.warn } }));
 vi.mock("@upstash/ratelimit", () => {
   class Ratelimit {
     static slidingWindow = () => ({});
@@ -34,7 +36,7 @@ beforeEach(() => {
   state.redis = {};
   state.outcome = { success: true, limit: 5, remaining: 4, reset: 123 };
   state.constructed = [];
-  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  state.warn.mockReset();
 });
 
 describe("limiterFor", () => {
@@ -73,7 +75,7 @@ describe("limit", () => {
     const { limit } = await load();
     expect(await limit("api", "k")).toEqual({ success: true, limit: 0, remaining: 0, reset: 0, enforced: false });
     await limit("api", "k");
-    expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(state.warn).toHaveBeenCalledTimes(1);
   });
 
   it("fails open on a Redis timeout", async () => {

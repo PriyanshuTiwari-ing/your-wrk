@@ -1,3 +1,5 @@
+import { logger } from "@/server/log/logger";
+
 /**
  * Receives CSP violation reports: the legacy `report-uri` POST
  * (application/csp-report) and the Reporting API `report-to` POST
@@ -55,7 +57,7 @@ export async function POST(request: Request) {
     } catch {
       // Not JSON: log the raw text (already capped at 8 KB).
     }
-    console.warn("csp_report", body);
+    logger.warn({ report: body }, "csp_report");
   }
 
   return new Response(null, { status: 204, headers: NO_STORE });

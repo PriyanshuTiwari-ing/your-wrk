@@ -7,6 +7,7 @@ import { withTx } from "@/server/db/tx";
 import { CASE_STUDIES_TAG, caseStudyTag } from "@/server/cache-tags";
 import { rowToProject } from "@/server/services/project-mapping";
 import { Slug } from "@/server/validators/common";
+import { logger } from "@/server/log/logger";
 
 /**
  * What the public pages read. The database is the source; the bundled content (data/seed-fallback.ts, which
@@ -23,7 +24,7 @@ const FALLBACK_LIFE = { stale: 30, revalidate: 60, expire: 300 } as const;
 
 function warn(reason: unknown, what: string): void {
   // The error's name only: a driver message can carry a host name or a user.
-  console.warn(`public_content: database unavailable for ${what}; serving bundled content (${reason instanceof Error ? reason.name : "error"})`);
+  logger.warn({ what, errorName: reason instanceof Error ? reason.name : "error" }, "public_content: database unavailable; serving bundled content");
 }
 
 /** Published case studies in display order. Empty only if none is published. */

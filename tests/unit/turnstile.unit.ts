@@ -106,6 +106,9 @@ describe("verifyTurnstile", () => {
     for (const level of ["log", "warn", "error", "info"] as const) {
       mock.method(console, level, (...args: unknown[]) => logged.push(args.map(String).join(" ")));
     }
+    // Backend code logs through the redacting logger, not console: watch its sink as well.
+    const { logSink } = await import("@/server/log/logger");
+    mock.method(logSink, "write", (line: string) => logged.push(line));
     for (const response of [{ success: false, "error-codes": ["timeout-or-duplicate"] }, { success: true, hostname: "x.test" }]) {
       mock.method(globalThis, "fetch", () => Promise.resolve(new Response(JSON.stringify(response))));
       const error = await verify().catch((e: unknown) => e);

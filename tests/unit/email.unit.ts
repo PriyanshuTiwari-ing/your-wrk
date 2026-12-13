@@ -101,6 +101,9 @@ describe("sendEmail", () => {
     for (const level of ["log", "warn", "error", "info"] as const) {
       mock.method(console, level, (...args: unknown[]) => logged.push(args.map(String).join(" ")));
     }
+    // Backend code logs through the redacting logger, not console: watch its sink as well.
+    const { logSink } = await import("@/server/log/logger");
+    mock.method(logSink, "write", (line: string) => logged.push(line));
     mock.method(globalThis, "fetch", () => Promise.reject(new DOMException("timed out", "TimeoutError")));
     const timeout = await send.sendEmail(input());
     // The SDK catches fetch failures itself and reports them as application_error with no status.

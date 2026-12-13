@@ -1,6 +1,7 @@
 import "server-only";
 import { Ratelimit } from "@upstash/ratelimit";
 import { getRedis } from "@/server/db/redis";
+import { logger } from "@/server/log/logger";
 
 export type LimiterName = "contact" | "beacon" | "api";
 
@@ -36,7 +37,7 @@ const warned = new Set<string>();
 function warnOnce(message: string) {
   if (warned.has(message)) return;
   warned.add(message);
-  console.warn(`rate_limit: ${message}`);
+  logger.warn(`rate_limit: ${message}`);
 }
 
 let limiters: Record<LimiterName, Ratelimit> | null | undefined;

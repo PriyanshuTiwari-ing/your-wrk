@@ -5,6 +5,7 @@ import { getById, setEmailStatus, type EmailStatusField, type Inquiry } from "@/
 import { claimBatch, markDead, markDone, markRetry, type OutboxEvent } from "@/server/db/queries/outbox";
 import { withTx } from "@/server/db/tx";
 import type { SendEmailResult } from "@/server/email/send";
+import { logger } from "@/server/log/logger";
 
 /**
  * The outbox worker. `processOutboxOnce` claims due events, does the slow work (email) outside any
@@ -142,7 +143,7 @@ async function processOne(event: OutboxEvent, deps: OutboxDeps): Promise<Outcome
     await settle(event, outcome, deps);
   } catch {
     // Left 'processing': it is claimed again after 10 minutes, and the emails are idempotent.
-    console.warn("outbox: could not record an outcome");
+    logger.warn("outbox: could not record an outcome");
   }
   return outcome.kind;
 }
@@ -164,7 +165,7 @@ export async function processOutboxOnce(options: { limit: number }, injected?: O
       }
     }
   } catch (error) {
-    console.warn(`outbox: run failed (${error instanceof Error ? error.name : "error"})`);
+    logger.warn({ errorName: error instanceof Error ? error.name : "error" }, "outbox: run failed");
   }
   return counts;
 }

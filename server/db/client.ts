@@ -5,6 +5,7 @@ import ws from "ws";
 import { getEnv } from "@/env";
 import * as schema from "./schema";
 import * as authSchema from "./schema/auth";
+import { logger } from "@/server/log/logger";
 
 /**
  * The one place that creates database connections.
@@ -37,7 +38,7 @@ function pool(kind: keyof PoolStore, connectionString: string): Pool {
   // Neon or the pooler can drop an idle connection at any time. Without a listener, the pool's
   // "error" event would crash the process. Log the code only: driver messages can name hosts and users.
   created.on("error", (error: Error & { code?: string }) => {
-    console.warn(`db_pool_error pool=${kind} code=${error.code ?? error.name}`);
+    logger.warn({ pool: kind, code: error.code ?? error.name }, "db_pool_error");
   });
   pools[kind] = created;
   return created;

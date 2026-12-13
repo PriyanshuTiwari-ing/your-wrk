@@ -86,18 +86,25 @@ describe("pools and clients (server/db/client.ts)", () => {
     assert.equal(reloaded.authDb.$client, fake.pools[1]);
   });
 
-  it("handles a pool error by logging a code, never the driver message", () => {
-    const warn = mock.method(console, "warn", () => undefined);
+  it("handles a pool error by logging a code, never the driver message", async () => {
+    const { logSink } = await import("@/server/log/logger");
+    const lines: string[] = [];
+    const write = mock.method(logSink, "write", (line: string) => lines.push(line));
     try {
       const secret = "password authentication failed for user savriol_app at ep-secret.neon.tech";
       fake.pools[0]?.emit("error", Object.assign(new Error(secret), { code: "28P01" }));
       fake.pools[1]?.emit("error", new Error(secret));
+      const logged = lines.map((line) => JSON.parse(line) as { level: number; msg: string; pool: string; code: string });
       assert.deepEqual(
-        warn.mock.calls.map((call) => call.arguments[0] as string),
-        ["db_pool_error pool=app code=28P01", "db_pool_error pool=auth code=Error"],
+        logged.map(({ level, msg, pool, code }) => ({ level, msg, pool, code })),
+        [
+          { level: 40, msg: "db_pool_error", pool: "app", code: "28P01" },
+          { level: 40, msg: "db_pool_error", pool: "auth", code: "Error" },
+        ],
       );
+      assert.ok(!lines.join("").includes("ep-secret") && !lines.join("").includes("savriol_app"), "the driver message leaked");
     } finally {
-      warn.mock.restore();
+      write.mock.restore();
     }
   });
 });

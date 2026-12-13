@@ -3,6 +3,7 @@ import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "b
 import { insertAudit } from "@/server/db/queries/audit";
 import { withTx } from "@/server/db/tx";
 import { FRESH_SESSION_PATHS, SECURITY_EVENTS, isFresh } from "@/server/auth/policy";
+import { logger } from "@/server/log/logger";
 
 /**
  * Hooks on every Better Auth endpoint, whether it is called over HTTP (the browser) or from this app's code:
@@ -43,7 +44,7 @@ export async function recordSecurityEvent(input: {
       }),
     );
   } catch (error) {
-    console.warn(`auth_audit: could not record ${input.action} (${error instanceof Error ? error.name : "error"})`);
+    logger.warn({ action: input.action, errorName: error instanceof Error ? error.name : "error" }, "auth_audit: could not record");
   }
 }
 

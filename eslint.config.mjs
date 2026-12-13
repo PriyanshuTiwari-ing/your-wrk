@@ -153,6 +153,13 @@ export default defineConfig([
     files: ["server/db/tx.ts", "tests/**/*.{ts,mts}"],
     rules: { "no-restricted-imports": ["error", { paths: [MOTION_IMPORT] }] },
   },
+  // Backend logging goes through server/log/logger.ts, which redacts email, token, cookie and similar keys.
+  // console.* would bypass the redaction. (scripts/** are CLIs and may print.)
+  {
+    files: ["server/**/*.{ts,tsx,mts}", "app/api/**/*.{ts,tsx,mts}"],
+    ignores: ["server/log/**"],
+    rules: { "no-console": "error" },
+  },
   // Backend code reads configuration only through getEnv(). env.ts and scripts/** are outside
   // server/**, so they stay allowed.
   {

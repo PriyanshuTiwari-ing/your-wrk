@@ -6,6 +6,7 @@ import { HttpError, assertSameOrigin, parseJson } from "@/lib/security/request";
 import { BOT_UA, COUNTER_TTL_SECONDS, keys, normalizePath, referrerHost, visitorHash } from "@/lib/telemetry/collect";
 import { dailySalt, utcDay } from "@/lib/telemetry/salt";
 import { ServerTiming } from "@/lib/telemetry/server-timing";
+import { logger } from "@/server/log/logger";
 
 /**
  * Cookieless, IP-free page-view counter. Stores only aggregate counts: page
@@ -34,7 +35,7 @@ let warned = false;
 function warnOnce(message: string) {
   if (warned) return;
   warned = true;
-  console.warn(`collect: ${message}`);
+  logger.warn(`collect: ${message}`);
 }
 
 export async function POST(request: Request) {

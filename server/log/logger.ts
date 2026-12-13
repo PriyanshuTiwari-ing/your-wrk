@@ -38,12 +38,26 @@ export const REDACT_PATHS: readonly string[] = [
   "req.headers.authorization",
 ];
 
-export const logger = pino({
-  level: env.LOG_LEVEL,
-  base: { service: "savriol" },
-  redact: { paths: [...REDACT_PATHS], censor: "[redacted]" },
-  timestamp: pino.stdTimeFunctions.isoTime,
-});
+/**
+ * Lines go out through process.stdout.write rather than pino's own file-descriptor writer: the same JSON lines on the
+ * same stream. `logSink` is exported as the seam for tests that must prove a secret never reaches a log line (spy on
+ * `logSink.write`; spying on process.stdout would also catch the test runner's own output).
+ */
+export const logSink = {
+  write(line: string): void {
+    process.stdout.write(line);
+  },
+};
+
+export const logger = pino(
+  {
+    level: env.LOG_LEVEL,
+    base: { service: "savriol" },
+    redact: { paths: [...REDACT_PATHS], censor: "[redacted]" },
+    timestamp: pino.stdTimeFunctions.isoTime,
+  },
+  logSink,
+);
 
 export type Logger = typeof logger;
 

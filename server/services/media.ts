@@ -7,6 +7,7 @@ import { adminTx, freshAdminTx } from "@/server/security/auth-guard";
 import { deleteObject, headObject, presignPut, publicUrl, readObject, PRESIGN_EXPIRES_SECONDS } from "@/server/storage/r2";
 import { ALLOWED_IMAGE_TYPES, EXTENSIONS, verifyImage, type AllowedImageType } from "@/server/storage/verify-image";
 import { z } from "@/shared/zod";
+import { logger } from "@/server/log/logger";
 
 /**
  * Admin media uploads. The browser PUTs the file straight to R2 with a signed URL; nothing it declares (type, size,
@@ -148,6 +149,6 @@ export async function deleteMedia(id: string): Promise<void> {
   try {
     await deleteObject(key);
   } catch {
-    console.warn("media: could not delete a stored object after its row was removed");
+    logger.warn("media: could not delete a stored object after its row was removed");
   }
 }

@@ -1,6 +1,7 @@
 import { contactSchema, MIN_FILL_MS } from "@/lib/contact/schema";
 import { sendContactEmail } from "@/lib/contact/send";
 import { HttpError, assertSameOrigin, parseJson } from "@/lib/security/request";
+import { logger } from "@/server/log/logger";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const fail = (status: number, error: string) => Response.json({ error }, { status, headers: NO_STORE });
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
     if (error instanceof HttpError) return fail(error.status, error.code);
     if (!warned) {
       warned = true;
-      console.warn("contact: unexpected error");
+      logger.warn("contact: unexpected error");
     }
     return fail(500, "internal");
   }

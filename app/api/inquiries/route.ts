@@ -10,6 +10,7 @@ import { processOutboxOnce } from "@/server/jobs/outbox";
 import { createInquiry } from "@/server/services/inquiries";
 import { IdempotencyKey } from "@/server/validators/common";
 import { InquiryInput } from "@/shared/validators/inquiry";
+import { logger } from "@/server/log/logger";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const REQUEST_ID = /^[A-Za-z0-9._-]{8,64}$/;
@@ -107,7 +108,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (!(error instanceof AppError) && !warned) {
       warned = true;
-      console.warn(`inquiries: unexpected ${error instanceof Error ? error.name : "error"}`);
+      logger.warn({ errorName: error instanceof Error ? error.name : "error" }, "inquiries: unexpected error");
     }
     return jsonError(error, init(error instanceof AppError && error.retryAfter ? { "Retry-After": error.retryAfter } : undefined));
   }

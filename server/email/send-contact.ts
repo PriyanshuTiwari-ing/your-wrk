@@ -2,6 +2,7 @@ import "server-only";
 import { env } from "@/env";
 import { escapeHtml } from "@/server/email/escape-html";
 import type { ContactInput } from "@/server/validators/contact";
+import { logger } from "@/server/log/logger";
 
 export type SendResult = "sent" | "not_configured" | "failed";
 
@@ -50,12 +51,12 @@ export async function sendContactEmail(input: ContactInput): Promise<SendResult>
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) {
-      console.warn("contact: Resend rejected the request", response.status);
+      logger.warn({ status: response.status }, "contact: Resend rejected the request");
       return "failed";
     }
     return "sent";
   } catch (error) {
-    console.warn("contact: Resend request failed", error instanceof Error ? error.name : "unknown");
+    logger.warn({ errorName: error instanceof Error ? error.name : "unknown" }, "contact: Resend request failed");
     return "failed";
   }
 }
