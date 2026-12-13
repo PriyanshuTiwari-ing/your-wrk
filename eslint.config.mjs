@@ -15,6 +15,7 @@ const PROCESS_ENV_ALLOWED = [
   "lib/telemetry/**",
   "app/api/**",
   "playwright.config.ts", // test runner config, outside the app bundle
+  "scripts/**", // CLI tools run by hand, outside the app bundle
 ];
 
 /** Raw HTML is allowed in exactly one file (see the override below). */

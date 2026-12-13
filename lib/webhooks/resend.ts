@@ -1,6 +1,7 @@
 import "server-only";
 import { Webhook } from "svix";
 import { z } from "zod";
+import { apiJson } from "@/lib/api/respond";
 import { AppError, jsonError } from "@/lib/errors";
 import { requestLog } from "@/lib/log/logger";
 import { reportRequestError } from "@/lib/log/report";
@@ -21,10 +22,9 @@ import type { EmailDeliveryStatus, ResendEvent, ResendEventStore } from "@/lib/w
 /** Resend's payloads are a few KB; anything near this is not one. */
 const MAX_BYTES = 64 * 1024;
 
-const NO_STORE = { "Cache-Control": "no-store" } as const;
-const unauthorized = () => Response.json({ error: "unauthorized" }, { status: 401, headers: NO_STORE });
-const ok = (extra: Record<string, unknown> = {}) =>
-  Response.json({ received: true, ...extra }, { status: 200, headers: NO_STORE });
+const unauthorized = () => apiJson({ error: "unauthorized" }, 401);
+const ok = (extra: Record<string, unknown> = {}) => apiJson({ received: true, ...extra });
+const tooLarge = () => apiJson({ error: "payload_too_large" }, 413);
 
 /** Tag names the sender sets on every inquiry email. */
 export const TAG_INQUIRY = "inquiry_id";
@@ -106,11 +106,11 @@ export function createResendWebhookHandler(deps: ResendWebhookDeps) {
 
       const declared = Number(request.headers.get("content-length"));
       if (Number.isFinite(declared) && declared > MAX_BYTES) {
-        return Response.json({ error: "payload_too_large" }, { status: 413, headers: NO_STORE });
+        return tooLarge();
       }
       const raw = await request.text();
       if (raw.length > MAX_BYTES) {
-        return Response.json({ error: "payload_too_large" }, { status: 413, headers: NO_STORE });
+        return tooLarge();
       }
 
       try {

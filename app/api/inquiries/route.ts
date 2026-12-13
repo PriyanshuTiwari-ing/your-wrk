@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { PUBLIC_JSON_MAX_BYTES, apiJson, unsupportedMethods } from "@/lib/api/respond";
 import { AppError, jsonError } from "@/lib/errors";
 import { requestLog } from "@/lib/log/logger";
 import { reportRequestError } from "@/lib/log/report";
 import { assertSameOrigin } from "@/lib/security/origin";
 import { applyClientLimit, applyLimit } from "@/lib/security/rate-limit";
-import { parseJson } from "@/lib/security/request";
+import { HttpError, parseJson } from "@/lib/security/request";
 
 /**
  * Inquiry intake. Only the abuse gate and body validation exist so far; the
@@ -28,14 +29,18 @@ export async function POST(request: Request) {
 
     // TODO(next step): verify Turnstile here, before anything else touches the body.
     try {
-      await parseJson(request, inquirySchema);
-    } catch {
-      throw new AppError("VALIDATION");
+      await parseJson(request, inquirySchema, { maxBytes: PUBLIC_JSON_MAX_BYTES });
+    } catch (error) {
+      // 415 and 413 keep their own status; a body that is not valid JSON or not an inquiry is a plain 400.
+      if (error instanceof HttpError && (error.status === 415 || error.status === 413)) throw error;
+      if (error instanceof HttpError) throw new AppError("VALIDATION");
+      throw error;
     }
-    return Response.json({ error: "not_implemented" }, { status: 501, headers: { "Cache-Control": "no-store" } });
+    return apiJson({ error: "not_implemented" }, 501);
   } catch (error) {
     // Codes only: never the body, the address or the error message.
-    if (error instanceof AppError) {
+    // Expected refusals: a code in the log, never the body, address or message.
+    if (error instanceof AppError || error instanceof HttpError) {
       requestLog(request).info({ route: "inquiries", code: error.code }, "inquiry rejected");
       return jsonError(error);
     }
@@ -43,3 +48,5 @@ export async function POST(request: Request) {
     return jsonError(new AppError("INTERNAL"));
   }
 }
+
+export const { GET, PUT, PATCH, DELETE, HEAD, OPTIONS } = unsupportedMethods(["POST"]);

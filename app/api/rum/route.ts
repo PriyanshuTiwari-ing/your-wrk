@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { env } from "@/env";
+import { apiNoContent, unsupportedMethods } from "@/lib/api/respond";
 import { AppError, jsonError } from "@/lib/errors";
 import { requestLog } from "@/lib/log/logger";
 import { reportRequestError } from "@/lib/log/report";
@@ -63,8 +64,7 @@ const metricSchema = z.discriminatedUnion("n", [
 
 const bodySchema = z.array(metricSchema).max(10);
 
-const NO_STORE = { "Cache-Control": "no-store" };
-const noContent = () => new Response(null, { status: 204, headers: NO_STORE });
+const noContent = () => apiNoContent();
 
 
 export async function POST(request: Request) {
@@ -86,10 +86,10 @@ export async function POST(request: Request) {
     }
     return noContent();
   } catch (error) {
-    if (error instanceof HttpError) {
-      return Response.json({ error: error.code }, { status: error.status, headers: NO_STORE });
-    }
+    if (error instanceof HttpError) return jsonError(error);
     await reportRequestError(error, request);
     return jsonError(new AppError("INTERNAL"));
   }
 }
+
+export const { GET, PUT, PATCH, DELETE, HEAD, OPTIONS } = unsupportedMethods(["POST"]);

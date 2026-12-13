@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { env } from "@/env";
+import { PUBLIC_JSON_MAX_BYTES, apiNoContent, unsupportedMethods } from "@/lib/api/respond";
 import { AppError, jsonError } from "@/lib/errors";
 import { requestLog } from "@/lib/log/logger";
 import { reportRequestError } from "@/lib/log/report";
@@ -25,8 +26,7 @@ const bodySchema = z.strictObject({
     .optional(),
 });
 
-const NO_STORE = { "Cache-Control": "no-store" };
-const noContent = (timing?: ServerTiming) => respond(new Response(null, { status: 204, headers: NO_STORE }), timing);
+const noContent = (timing?: ServerTiming) => respond(apiNoContent(), timing);
 
 function respond(response: Response, timing?: ServerTiming): Response {
   timing?.applyTo(response.headers);
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   const timing = new ServerTiming(); // only the work below; the early 204s above do none
   try {
     assertSameOrigin(request);
-    const body = await timing.measure("parse", () => parseJson(request, bodySchema));
+    const body = await timing.measure("parse", () => parseJson(request, bodySchema, { maxBytes: PUBLIC_JSON_MAX_BYTES }));
 
     const siteHost = env.SITE_HOST;
     const redis = getRedis();
@@ -79,9 +79,11 @@ export async function POST(request: Request) {
     return noContent(timing);
   } catch (error) {
     if (error instanceof HttpError) {
-      return respond(Response.json({ error: error.code }, { status: error.status, headers: NO_STORE }), timing);
+      return respond(jsonError(error), timing);
     }
     await reportRequestError(error, request);
     return respond(jsonError(new AppError("INTERNAL")), timing);
   }
 }
+
+export const { GET, PUT, PATCH, DELETE, HEAD, OPTIONS } = unsupportedMethods(["POST"]);

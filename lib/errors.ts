@@ -49,7 +49,7 @@ export class AppError extends Error {
   }
 }
 
-const NO_STORE = { "Cache-Control": "no-store" } as const;
+const NO_STORE = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } as const;
 
 /** Maps a thrown value to a JSON response. Unknown errors become a bare 500. */
 export function jsonError(error: unknown): Response {
