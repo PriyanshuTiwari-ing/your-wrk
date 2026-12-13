@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
-import { Client } from "pg";
-import { runMigrations } from "../../../db/migrate.ts";
+import { Client, Pool } from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 
 export interface PostgresHarness {
   urls: { owner: string; app: string; auth: string };
@@ -38,7 +39,13 @@ export async function startPostgres(): Promise<PostgresHarness> {
     app: url(container, "savriol_app", pw.app),
     auth: url(container, "savriol_auth", pw.auth),
   };
-  await runMigrations(urls.owner);
+  // Same migrator and folder as scripts/db-migrate.ts, run as the owner role.
+  const pool = new Pool({ connectionString: urls.owner, max: 1 });
+  try {
+    await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
+  } finally {
+    await pool.end();
+  }
 
   return { urls, stop: async () => {
       await container.stop();

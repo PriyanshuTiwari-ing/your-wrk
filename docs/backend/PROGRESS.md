@@ -1,0 +1,78 @@
+# Backend progress
+
+Branch: `feat/backend-foundation` (0.1 was done on `backend/0-baseline`). Baseline: `docs/backend/BASELINE.md`. Inventory: `docs/backend/AUDIT.md`.
+
+A sub-step is ticked here in the same commit that completes it. A commit cannot contain its own hash, so the entry names the commit by its message; `git log --oneline -- <file>` finds the hash. Titles are added as each sub-step's block is supplied (`BACKEND_PLAN.md` is not in the repository).
+
+## Phase 0 — Audit, branch, environment safety, clean folder structure
+
+- [x] 0.1 Backend audit (read-only) — commit: `docs(backend): audit existing backend and add progress tracker`
+- [x] 0.2 Feature branch and green baseline — commit: `docs(backend): record pre-existing baseline`
+- [x] 0.3 Project memory and loop-safe hooks — commit: `chore(claude): add project rules and loop-safe guard hooks` (both hooks registered: the baseline has no `tsc` errors)
+- [x] 0.4 Strict environment variable schema — commit: `feat(env): add strict server and client environment schemas` (all variables required, as chosen; root `env.ts`, no `src/`)
+- [x] 0.5 .env.example and secrets hygiene — commit: `chore(env): add documented .env.example and env check script` (also adds `.gitleaks.toml`: CI's history scan flagged a fake test value from an earlier commit)
+- [x] 0.6 Backend folder architecture and shared primitives — commit: `feat(server): add backend folder structure, error model and typed results` (`server/` and `shared/` at the repo root, no `src/`)
+- [x] 0.7 Migrate existing backend code into the new structure — commit: `refactor(server): move backend helpers into src/server with compatibility re-exports` (paths are `server/**`, no `src/`; moves recorded in `AUDIT.md`)
+
+## Phase 1 — Schema, migrations, database roles, real RLS, seed, rollback
+
+- [x] 1.1 Install and pin database dependencies — commit: `chore(db): pin drizzle, neon driver and tooling` (drizzle-orm 0.45.4 and drizzle-kit 0.31.11: latest stable is 0.x, 1.0 is still rc; one moderate dev-only esbuild advisory recorded in `AUDIT.md`)
+- [x] 1.2 Database clients with role-scoped transactions — commit: `feat(db): add neon pools and role-scoped transaction helper` (`appDb` import and network-in-transaction enforced by ESLint; verified on a real Postgres 16, see `AUDIT.md`)
+- [x] 1.3 Drizzle Kit config and migration folder — commit: `chore(db): configure drizzle-kit and migration conventions` (config also rejects pooled hosts and app roles; empty journal generated so the migrator can read the folder; rules in `docs/backend/MIGRATIONS.md`)
+- [x] 1.4 Auth schema (Better Auth compatible) — commit: `feat(db): add auth tables schema` (six tables derived from Better Auth 1.7.30 itself and checked against it; first migration `0000_auth_tables`; verified on a real Postgres)
+- [x] 1.5 Portfolio content schema — commit: `feat(db): add case study, revision and media schema` (migration `0001_content_tables`; the three existing projects seed losslessly, verified on a real Postgres; mapping in `AUDIT.md`)
+- [ ] 1.6
+- [ ] 1.7
+- [ ] 1.8
+- [ ] 1.9
+- [ ] 1.10
+- [ ] 1.11
+- [x] 1.12 Idempotent seed from existing portfolio data — commit: `feat(db): add idempotent content seed from existing portfolio data` (`scripts/db-seed.ts`, `data/seed-fallback.ts`; owner connection, writes as `app_admin`; verified twice on a real Postgres 16 with a non-superuser owner)
+- [x] 1.13 Rollback workflow — commit: `docs(db): add rollback workflow and applied-migration verifier` (`docs/backend/MIGRATIONS.md` "Rollback", `npm run db:verify`; the practice ran on a local Postgres 16, the Neon restore is for you to run)
+
+## Phase 2 — Validation, intake pipeline, email, auth, admin, CMS, media
+
+- [x] 2.1 Shared and server validators — commit: `feat(validation): add shared inquiry and case study schemas` (`shared/validators/`, `server/validators/common.ts`, no `src/`; `projectType` is free text because the form has no such field, content matches the stored fixed-key shape)
+- [x] 2.2 Turnstile verification service — commit: `feat(security): add turnstile verification with timeout` (`server/security/turnstile.ts`; verified with a mocked Cloudflare, the live test-key check needs a network that reaches `challenges.cloudflare.com`)
+- [x] 2.3 Anti-spam and IP hashing — commit: `feat(security): add honeypot, timing check and keyed ip hashing` (`server/security/client-ip.ts` reuses the rate limiter's `clientIp`; `anti-spam.ts`)
+- [x] 2.4 Idempotency service — commit: `feat(services): add transactional idempotency service` (`server/services/idempotency.ts`; an expired key is taken over in the same statement; `AppError` gained `retryAfter`; verified on a real Postgres 16 under RLS, concurrency proof stays in 4.5)
+- [x] 2.5 Inquiry creation service — commit: `feat(services): add atomic inquiry creation with outbox and audit` (`server/services/inquiries.ts`; verified end to end on a real Postgres 16 under RLS: replay, mismatch, no personal data in outbox, audit or idempotency rows)
+- [ ] 2.6
+- [x] 2.7 Email templates and sender — commit: `feat(email): add react email templates and resilient resend sender` (`server/email/templates/`, `server/email/send.ts`; `resend` 6.44.0 and `@react-email/components` 1.0.12, whose `render` is bundled; email copy added to `CONTENT_BRIEF.md` and `data/portfolio.ts`; `render` checked inside a real `next build` route handler; `npm run email:preview`)
+- [x] 2.8 Outbox processor and cron sweeper — commit: `feat(jobs): add outbox processor with backoff, dead-letter and cron sweeper` (`server/jobs/outbox.ts`, `app/api/cron/outbox/route.ts`, `vercel.json` daily, see `docs/upgrade/PR-open-decisions.md` 4; `claimBatch` now also reclaims stuck rows and counts the attempt; verified on a real Postgres 16 with stubbed email sends)
+- [x] 2.9 Better Auth server configuration — commit: `feat(auth): configure invite-only better-auth with mfa, passkeys and rate limits` (`server/auth/auth.ts`, `server/auth/secondary-storage.ts`; Better Auth 1.7.30 option differences noted in the file; schema re-checked with `auth@1.7.30 generate`, no migration needed)
+- [x] 2.10 Auth route, client and admin bootstrap — commit: `feat(auth): add auth route, admin client and bootstrap script` (`app/api/auth/[...all]/route.ts`, `lib/auth-client.ts`, `scripts/create-admin.ts`, `npm run admin:create`; bootstrap verified on a real Postgres 16: first run creates the admin, the second refuses, `--force-additional` allows another)
+- [x] 2.11 Authorization guards and proxy redirect — commit: `feat(auth): add server-side admin guards and optimistic proxy redirect` (`server/security/auth-guard.ts`, `proxy.ts` matcher now covers pages, rate limiting still `/api/` only; checked on a real `next start`)
+- [x] 2.12 Isolated admin shell and login — commit: `feat(admin): add isolated admin shell, login and mfa setup` (two root layouts: `(site)` and `(admin)`, see `AUDIT.md` "Route groups"; `qrcode.react` 4.2.0 added for the setup QR; the guard lives in `(protected)/layout.tsx`, not `admin/layout.tsx`, because a guard there would also wrap the sign-in page; the sign-in and TOTP flow has not been run end to end)
+- [x] 2.13 Leads management — commit: `feat(admin): add lead management with keyset pagination and occ` (`server/services/admin-leads.ts`, pages and action under `app/(admin)/admin/(protected)/leads/`, `GET /api/admin/leads`; no free-text note on a status change, because audit metadata must stay free of personal data; paging, two-tab conflict and the audit row verified on a real Postgres 16; a forged cookie gets 401 JSON from `/api/admin/leads`)
+- [x] 2.14 Case study CMS — commit: `feat(admin): add case study cms with revisions, occ and tag invalidation` (`server/services/admin-case-studies.ts`, `app/(admin)/admin/(protected)/case-studies/`, `server/cache-tags.ts`; revisions, two-tab conflict, slug conflict, rollback as a new version and audit rows verified on a real Postgres 16; the public pages read the database from 2.15, until then the tags are invalidated but nothing is tagged yet)
+- [x] 2.15 Public read path with fallback — commit: `feat(content): serve public portfolio from database with cached fallback` (`server/services/public-content.ts`; with an unreachable database the build still prerenders `/` and `/work/*` as static and logs the warning; two limits recorded in `docs/upgrade/PR-open-decisions.md` 5: the unknown-slug rewrite and the frozen `CaseStudyContent` next-project lookup still use the bundled list; the database read path was not run end to end inside Next)
+- [x] 2.16 Secure media uploads — commit: `feat(media): add admin-only r2 uploads with signed urls and magic-byte verification` (`server/storage/`, `server/services/media.ts`, `/api/admin/media/{presign,finalize}`, `/admin/media`, `docs/backend/DEPLOY.md`; pinned `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` 3.1189.0, `file-type` 22.3.0, `image-size` 2.3.0; finalize flow verified on a real Postgres 16 with an in-memory stand-in for R2, live R2 not reachable from the build environment)
+- [x] 2.17 Enforce MFA and session hygiene — commit: `feat(auth): enforce mfa, fresh-session checks and session management` (`server/auth/policy.ts`, `hooks.ts`, `requireFreshSession`, `/admin/security`, `docs/backend/AUTH.md`; stale-session refusal, revoked session signed out, and the security audit rows verified against the real library on a real Postgres 16; three unused 0.7 shims removed)
+
+## Phase 3 — Rate limits, origin checks, CSP alignment, logging, resilience, webhooks
+
+- [ ] 3.1
+- [ ] 3.2
+- [ ] 3.3
+- [ ] 3.4
+- [ ] 3.5
+- [ ] 3.6
+- [ ] 3.7
+- [ ] 3.8
+
+## Phase 4 — Unit, integration, RLS, auth and E2E tests; health; CI; backup; launch
+
+- [ ] 4.1
+- [ ] 4.2
+- [ ] 4.3
+- [ ] 4.4
+- [ ] 4.5
+- [ ] 4.6
+- [ ] 4.7
+- [ ] 4.8
+- [ ] 4.9
+- [ ] 4.10
+- [ ] 4.11
+- [ ] 4.12
+

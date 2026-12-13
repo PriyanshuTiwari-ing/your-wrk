@@ -1,0 +1,14 @@
+# Used automatically by `gitleaks detect` in .github/workflows/static-analysis.yml (repo root).
+title = "Savriol gitleaks config"
+
+[extend]
+useDefault = true
+
+# Only the files whose whole purpose is holding obviously fake values. Everything else, including
+# .env.example (which must contain no values at all), is scanned with the default rules.
+[[allowlists]]
+description = "Fake values for unit tests and CI"
+paths = [
+  '''^tests/unit/.*''',
+  '''^scripts/dummy-env\.mjs$''',
+]

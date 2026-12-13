@@ -339,6 +339,50 @@ export const contactSection = {
   body: "Tell me what's slow, broken or missing. I'll tell you whether I'm the right fit, what I'd build first, and roughly what it costs. If I'm not the right fit, I'll say so and point you to someone who is.",
 };
 
+export const contactForm = {
+  leadIn: "Or send the details now.",
+  fields: {
+    name: "Name",
+    email: "Email",
+    subject: "Subject (optional)",
+    message: "Message",
+  },
+  submit: "Send message",
+  sending: "Sending\u2026",
+  success: { title: "Message sent.", body: contact.replySla },
+  errors: {
+    failed: `Couldn't send that. Email ${contact.email} instead.`,
+    rejected: "Something looked off. Wait a moment and try again.",
+    rateLimited: "Too many messages. Try again in a few minutes.",
+  },
+} as const;
+
+/** Copy for the two inquiry emails (CONTENT_BRIEF.md, "Emails"). */
+export const emailCopy = {
+  client: {
+    subject: "Got your message",
+    heading: (firstName: string) => `Thanks, ${firstName}.`,
+    received: "Your message reached me.",
+    next: `I'll read it in full and reply from this address. If it is urgent, email ${contact.email}.`,
+    quoteLabel: "What you sent",
+    signOff: "Priyanshu Tiwari \u00b7 Savriol",
+  },
+  founder: {
+    subject: (name: string) => `New inquiry: ${name}`,
+    openInAdmin: "Open in admin \u2192",
+    labels: {
+      name: "Name",
+      email: "Email",
+      company: "Company",
+      subject: "Subject",
+      projectType: "Project type",
+      budget: "Budget",
+      timeline: "Timeline",
+      message: "Message",
+    },
+  },
+} as const;
+
 export function getChannels(): Channel[] {
   const channels: Array<Channel | null> = [
     { label: "Email", href: `mailto:${contact.email}`, display: contact.email },
