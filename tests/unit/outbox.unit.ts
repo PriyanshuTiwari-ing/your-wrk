@@ -68,8 +68,11 @@ describe("GET /api/cron/outbox", () => {
   });
 
   it("compares in constant time, through a digest", () => {
-    const source = readFileSync("app/api/cron/outbox/route.ts", "utf8");
-    assert.match(source, /timingSafeEqual/);
-    assert.doesNotMatch(source, /===\s*secret|secret\s*===/);
+    // The comparison lives in the helper the cron route and the readiness route share.
+    const route = readFileSync("app/api/cron/outbox/route.ts", "utf8");
+    const helper = readFileSync("server/security/cron-auth.ts", "utf8");
+    assert.match(route, /bearerMatches/);
+    assert.match(helper, /timingSafeEqual/);
+    assert.doesNotMatch(route + helper, /===\s*secret|secret\s*===/);
   });
 });

@@ -9,6 +9,7 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const PUBLIC_ADMIN_PATHS = ["/admin/login", "/admin/security/setup"];
 const COOKIE_PREFIX = "savriol";
 
+const isHealthPath = (pathname: string) => pathname === "/api/health" || pathname.startsWith("/api/health/");
 const isAdminPath = (pathname: string) => pathname === "/admin" || pathname.startsWith("/admin/");
 const isPublicAdminPath = (pathname: string) =>
   PUBLIC_ADMIN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
@@ -33,6 +34,9 @@ export async function proxy(request: NextRequest) {
   }
 
   const { pathname, search } = request.nextUrl;
+  // Health probes are for monitors: no session redirect and no rate limit, so an alert cannot be throttled away.
+  if (isHealthPath(pathname)) return NextResponse.next();
+
   if (isAdminPath(pathname) && !isPublicAdminPath(pathname) && !getSessionCookie(request, { cookiePrefix: COOKIE_PREFIX })) {
     const login = new URL("/admin/login", request.url);
     login.searchParams.set("next", `${pathname}${search}`);

@@ -69,8 +69,8 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [x] 4.4 RLS tests, admin, worker, auth and audit immutability — commit: `test(rls): prove admin, worker and auth role boundaries and audit immutability`
 - [x] 4.5 Concurrency and service tests — commit: `test: prove idempotency, skip-locked outbox, occ and atomicity under concurrency` (the integration project runs the real db client over a `pg`-backed stand-in for the Neon driver)
 - [x] 4.6 Auth guard and rate-limit tests — commit: `test: prove admin guards and rate limits with real auth sessions and redis` (the Redis-outage case is not tested: the limiters fail open by design, unlike the step text; waiting on a decision. A ban made in SQL is not seen until the Redis session snapshot expires; bans through the API revoke the session)
-- [ ] 4.7
-- [ ] 4.8
+- [ ] 4.7 (not started: the contact form is not yet wired to `/api/inquiries`, so the lead-submission test cannot be written as specified; needs its own step first)
+- [x] 4.8 Health endpoints — commit: `feat(ops): add liveness and readiness probes without topology leaks` (`/api/health`, `/api/health/ready`, `server/health.ts`, `docs/backend/HEALTH.md`; the cron bearer check moved to `server/security/cron-auth.ts`; outbox lag measured from `next_attempt_at`, threshold 15 min; the readiness result is shared for 5 s; checked with `curl` against a production build, but the database leg of that run could not be green because the Neon driver cannot reach a plain Postgres container, so that leg is covered by the integration tests)
 - [ ] 4.9
 - [ ] 4.10
 - [ ] 4.11

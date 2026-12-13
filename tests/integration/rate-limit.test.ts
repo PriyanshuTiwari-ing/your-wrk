@@ -157,6 +157,20 @@ describe("proxy(): the 429 a visitor actually sees", () => {
     expect((await proxy(post(light))).status).toBe(200);
   });
 
+  it("never rate limits or redirects the health probes, even for requests that would be counted", async () => {
+    const ip = "203.0.113.204";
+    for (const path of ["/api/health", "/api/health/ready"]) {
+      for (let i = 0; i < 12; i++) {
+        const response = await proxy(post(ip, path));
+        expect(response.status).toBe(200);
+        expect(response.headers.get("RateLimit-Limit")).toBeNull();
+        expect(response.headers.get("location")).toBeNull();
+      }
+    }
+    // The same client is not throttled elsewhere either: the probes did not spend its budget.
+    expect((await proxy(post(ip, "/api/inquiries"))).headers.get("RateLimit-Remaining")).toBe("4");
+  });
+
   it("never rate limits safe methods or pages", async () => {
     const ip = "203.0.113.203";
     for (let i = 0; i < 8; i++) {

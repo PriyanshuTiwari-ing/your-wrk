@@ -1,19 +1,11 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { getEnv } from "@/env";
 import { processOutboxOnce } from "@/server/jobs/outbox";
+import { bearerMatches } from "@/server/security/cron-auth";
 
 /** Sending can take a few seconds per event; a run handles up to 25. */
 export const maxDuration = 60;
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
-
-/** Compares through a fixed-length digest, so neither the length nor the content of the secret leaks by timing. */
-function bearerMatches(header: string | null, secret: string): boolean {
-  const supplied = header?.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
-  const a = createHash("sha256").update(supplied).digest();
-  const b = createHash("sha256").update(secret).digest();
-  return timingSafeEqual(a, b);
-}
 
 /**
  * Safety net for the outbox: Vercel Cron calls this with `Authorization: Bearer <CRON_SECRET>`. It retries events
