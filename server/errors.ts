@@ -59,6 +59,8 @@ export type AppErrorOptions = {
   details?: ErrorDetails;
   /** The underlying error, kept for logs. Never sent to a client. */
   cause?: unknown;
+  /** Seconds to wait before retrying, as the route's Retry-After header value (for example "2"). Not part of the public body. */
+  retryAfter?: string;
 };
 
 export class AppError extends Error {
@@ -70,6 +72,8 @@ export class AppError extends Error {
   /** The only message that may reach a client. `message` is for logs and may be more specific. */
   readonly publicMessage: string;
   readonly details?: ErrorDetails;
+  /** Value for a Retry-After response header, when the caller should wait and retry. */
+  readonly retryAfter?: string;
 
   constructor(code: ErrorCode, options: AppErrorOptions = {}) {
     const publicMessage = options.publicMessage ?? DEFAULT_MESSAGE[code];
@@ -79,6 +83,7 @@ export class AppError extends Error {
     this.status = ERROR_STATUS[code];
     this.publicMessage = publicMessage;
     if (options.details) this.details = options.details;
+    if (options.retryAfter) this.retryAfter = options.retryAfter;
   }
 }
 

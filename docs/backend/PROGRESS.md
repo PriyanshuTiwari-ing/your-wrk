@@ -35,7 +35,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [x] 2.1 Shared and server validators — commit: `feat(validation): add shared inquiry and case study schemas` (`shared/validators/`, `server/validators/common.ts`, no `src/`; `projectType` is free text because the form has no such field, content matches the stored fixed-key shape)
 - [x] 2.2 Turnstile verification service — commit: `feat(security): add turnstile verification with timeout` (`server/security/turnstile.ts`; verified with a mocked Cloudflare, the live test-key check needs a network that reaches `challenges.cloudflare.com`)
 - [x] 2.3 Anti-spam and IP hashing — commit: `feat(security): add honeypot, timing check and keyed ip hashing` (`server/security/client-ip.ts` reuses the rate limiter's `clientIp`; `anti-spam.ts`)
-- [ ] 2.4
+- [x] 2.4 Idempotency service — commit: `feat(services): add transactional idempotency service` (`server/services/idempotency.ts`; an expired key is taken over in the same statement; `AppError` gained `retryAfter`; verified on a real Postgres 16 under RLS, concurrency proof stays in 4.5)
 - [ ] 2.5
 - [ ] 2.6
 - [ ] 2.7
