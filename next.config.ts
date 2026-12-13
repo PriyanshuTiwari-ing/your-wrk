@@ -5,6 +5,8 @@ import { securityHeaders } from "./server/security/headers";
 
 const isDev = process.env.NODE_ENV === "development";
 const enforceCsp = process.env["CSP_ENFORCE"] === "1";
+/** Cloudflare Turnstile: its script, and the challenge iframe it opens. Used by the contact form only. */
+const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
 const trustedTypes = "require-trusted-types-for 'script'";
 
 /**
@@ -13,7 +15,7 @@ const trustedTypes = "require-trusted-types-for 'script'";
  * CSP_ENFORCE=1 to enforce the CSP; Trusted Types stays report-only either way.
  */
 function cspHeaders() {
-  const csp = buildCsp({ isDev, enforce: enforceCsp });
+  const csp = buildCsp({ isDev, enforce: enforceCsp, scriptSrc: [TURNSTILE_ORIGIN], frameSrc: [TURNSTILE_ORIGIN] });
   return enforceCsp
     ? [
         { key: "Content-Security-Policy", value: csp },

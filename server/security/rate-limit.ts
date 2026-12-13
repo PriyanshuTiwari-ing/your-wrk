@@ -20,7 +20,7 @@ const FAIL_OPEN: LimitResult = { success: true, limit: 0, remaining: 0, reset: 0
 const ephemeralCache = new Map<string, number>();
 
 const BEACON_PATHS = ["/api/rum", "/api/collect", "/api/csp-report"];
-const CONTACT_PATHS = ["/api/contact"];
+const CONTACT_PATHS = ["/api/contact", "/api/inquiries"];
 
 const matches = (pathname: string, paths: string[]) =>
   paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));

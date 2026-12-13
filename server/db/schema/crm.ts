@@ -42,6 +42,8 @@ export const inquiries = pgTable(
     name: text("name").notNull(),
     email: text("email").notNull(),
     company: text("company"),
+    /** Optional one-line subject from the contact form. */
+    subject: text("subject"),
     projectType: text("project_type").notNull(),
     budget: budgetBand("budget").notNull(),
     timeline: text("timeline"),

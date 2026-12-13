@@ -27,9 +27,12 @@ export const InquiryInput = z.strictObject({
   name: line(120),
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   company: optionalLine(120),
-  /** Free text: the form offers no fixed list of project types. */
-  projectType: line(60),
-  budget: z.enum(BUDGET_BANDS),
+  /** One line, as the contact form's subject field. */
+  subject: optionalLine(150),
+  /** Free text, optional: the contact form has no such field. The service stores "General inquiry" when it is missing. */
+  projectType: optionalLine(60),
+  /** Optional: the service stores "undisclosed" when it is missing. */
+  budget: z.enum(BUDGET_BANDS).optional(),
   timeline: optionalLine(120),
   message: paragraph(MIN_MESSAGE_LENGTH, MAX_MESSAGE_LENGTH),
   /** Honeypot: real visitors never see the field, so it is always empty. */

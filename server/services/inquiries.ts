@@ -20,6 +20,7 @@ import type { InquiryInput } from "@/shared/validators/inquiry";
 
 export const INQUIRY_SCOPE = "public:inquiry";
 const SOURCE = "website";
+const DEFAULT_PROJECT_TYPE = "General inquiry";
 
 const StoredBody = z.strictObject({ id: z.uuid() });
 
@@ -41,6 +42,7 @@ function identity(input: InquiryInput) {
     name: input.name,
     email: input.email,
     company: input.company,
+    subject: input.subject,
     projectType: input.projectType,
     budget: input.budget,
     timeline: input.timeline,
@@ -67,8 +69,9 @@ export async function createInquiry(params: CreateInquiryParams): Promise<Create
       name: input.name,
       email: input.email,
       company: input.company ?? null,
-      projectType: input.projectType,
-      budget: input.budget,
+      subject: input.subject ?? null,
+      projectType: input.projectType ?? DEFAULT_PROJECT_TYPE,
+      budget: input.budget ?? "undisclosed",
       timeline: input.timeline ?? null,
       message: input.message,
       source: SOURCE,

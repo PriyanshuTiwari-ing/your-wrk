@@ -3,6 +3,8 @@ export type CspOptions = {
   /** True when the header is enforced. `upgrade-insecure-requests` is ignored (and logged as a console error) in a report-only policy. */
   enforce?: boolean;
   nonce?: string;
+  /** Third-party script hosts. */
+  scriptSrc?: string[];
   frameSrc?: string[];
   connectSrc?: string[];
   imgSrc?: string[];
@@ -11,18 +13,19 @@ export type CspOptions = {
 /**
  * Builds the Content-Security-Policy value. Pure: no I/O, no request access.
  *
- * `frameSrc`, `connectSrc` and `imgSrc` take third-party hosts only. The site
- * currently loads none (see docs/upgrade/INVENTORY.md), so callers pass nothing.
+ * `scriptSrc`, `frameSrc`, `connectSrc` and `imgSrc` take third-party hosts only. The one
+ * third party is Cloudflare Turnstile on the contact form (script and frame); callers pass it.
  */
 export function buildCsp({
   isDev,
   enforce = false,
   nonce,
+  scriptSrc: scriptHosts = [],
   frameSrc = [],
   connectSrc = [],
   imgSrc = [],
 }: CspOptions): string {
-  const scriptSrc = ["'self'"];
+  const scriptSrc = ["'self'", ...scriptHosts];
   if (nonce) scriptSrc.push(`'nonce-${nonce}'`, "'strict-dynamic'"); // never strict-dynamic without nonce
   if (isDev) scriptSrc.push("'unsafe-eval'");
 
