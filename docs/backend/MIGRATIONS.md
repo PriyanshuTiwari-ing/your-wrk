@@ -88,6 +88,31 @@ The policies for the Better Auth tables are created only when the `savriol_auth`
 
 `npm run db:seed` loads the case studies from `data/portfolio.ts` using the mapping in `tests/unit/content-mapping.ts`. It is idempotent: `ON CONFLICT (slug) DO NOTHING`, so a second run reports `inserted 0` and an edit made in the admin is never overwritten. It seeds no users and no admins. It connects as the owner (`DATABASE_URL_MIGRATE`, unpooled, same checks as `db:migrate`) and writes as `app_admin` inside one transaction, so row-level security applies. The owner created `app_admin`, so it holds ADMIN OPTION but not the right to `SET ROLE` to it (PostgreSQL 16); the transaction grants itself that right and revokes it again before committing. `data/seed-fallback.ts` re-exports the same content for the runtime fallback.
 
+## Rollback
+
+There are no down migrations (rule 1), so undoing a bad migration means restoring the database to how it was and then moving forward with a corrected migration. Neon makes the restore cheap, if the safety point is made **before** the migration runs.
+
+**a. Before every production migration**, create a Neon branch from production named `pre-migrate-<date>` (for example `pre-migrate-2026-12-14`). It is instant and copy-on-write. Record the branch id and the time in the release notes or the deploy ticket. A branch copies the data, so it holds real personal data: keep access narrow and delete it once the migration has proved itself.
+
+**b. If the migration fails or misbehaves**, restore production to that branch, or to a point in time just before the migration started, then redeploy the previous application version:
+
+```bash
+neonctl branches restore production pre-migrate-2026-12-14 --project-id <project-id>
+```
+
+The same restore is available in the Neon console (Branches, Restore). Point-in-time restore works inside the project's history-retention window; check the window on the current plan. A restore also discards every write made after the restore point, such as inquiries submitted in the meantime, so restore only when the damage is worse than losing them, and say so in the incident notes. Afterwards run `npm run db:verify` against the restored database: it must exit 0 with the migration list you expect.
+
+**c. Schema fixes go forward.** Fix the mistake in a **new** migration. Never edit, rename, reorder or delete a migration that has been applied anywhere; the migrator skips an edited file silently. `npm run db:verify` compares the files in `drizzle/` with `drizzle.__drizzle_migrations` and exits 1 if a migration is not applied, was edited after it was applied, or was applied but has no file. Run it after every migration and in the deploy pipeline.
+
+**d. Destructive changes use expand/contract across two deploys** (rule 2): deploy 1 adds the new structure and the code that uses it; deploy 2, once nothing reads the old structure, removes it. The restore above is then only needed for the expand step, which is additive and rarely needs it.
+
+**Never practise on production.** A rollback is practised on the development branch only:
+
+1. Create a branch of the development branch (the safety point), or note the current time.
+2. Generate a throwaway custom migration (`npx drizzle-kit generate --custom --name scratch_test`), for example `ALTER TABLE "case_studies" ADD COLUMN "scratch_test" text;`, and apply it with `npm run db:migrate`. `npm run db:verify` exits 0.
+3. Restore the development branch to the safety point. `\d case_studies` shows no `scratch_test` column.
+4. Delete the throwaway `.sql` file, its `meta/NNNN_snapshot.json` and its entry in `meta/_journal.json` **before committing**, so it never reaches git. `npm run db:verify` exits 0 again.
+
 ## Where things live
 
 | Path | What it is |

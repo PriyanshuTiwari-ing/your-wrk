@@ -15,7 +15,8 @@
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:check": "drizzle-kit check",
     "db:seed": "tsx scripts/db-seed.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:verify": "tsx scripts/db-verify-applied.ts"
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.30",

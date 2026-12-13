@@ -28,7 +28,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [ ] 1.10
 - [ ] 1.11
 - [x] 1.12 Idempotent seed from existing portfolio data — commit: `feat(db): add idempotent content seed from existing portfolio data` (`scripts/db-seed.ts`, `data/seed-fallback.ts`; owner connection, writes as `app_admin`; verified twice on a real Postgres 16 with a non-superuser owner)
-- [ ] 1.13
+- [x] 1.13 Rollback workflow — commit: `docs(db): add rollback workflow and applied-migration verifier` (`docs/backend/MIGRATIONS.md` "Rollback", `npm run db:verify`; the practice ran on a local Postgres 16, the Neon restore is for you to run)
 
 ## Phase 2 — Validation, intake pipeline, email, auth, admin, CMS, media
 
