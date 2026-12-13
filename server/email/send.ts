@@ -16,6 +16,8 @@ const TIMEOUT_MS = 3500;
 
 export type SendEmailInput = {
   to: string | string[];
+  /** Where a reply goes. Left out, replies go to the sender address. */
+  replyTo?: string;
   subject: string;
   react: ReactElement;
   /** The plain-text alternative. Required: it is also what spam filters and screen readers lean on. */
@@ -45,7 +47,7 @@ export function isRetryable(statusCode: number | null, name: string): boolean {
 }
 
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
-  const { to, subject, react, text, idempotencyKey, tags } = input;
+  const { to, replyTo, subject, react, text, idempotencyKey, tags } = input;
   try {
     const env = getEnv();
     const html = await render(react);
@@ -53,6 +55,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       {
         from: env.EMAIL_FROM,
         to,
+        ...(replyTo ? { replyTo } : {}),
         subject,
         html,
         text,

@@ -52,6 +52,12 @@ export async function adminList(tx: Tx, options: InquiryListOptions = {}): Promi
   return toPage(fetched, size);
 }
 
+/** One inquiry by id, for any role that may read the table (admin, worker). */
+export async function getById(tx: Tx, id: string): Promise<Inquiry | null> {
+  const rows = await tx.select().from(inquiries).where(eq(inquiries.id, id)).limit(1);
+  return rows[0] ?? null;
+}
+
 export async function adminGet(tx: Tx, id: string): Promise<Inquiry | null> {
   const rows = await tx.select().from(inquiries).where(eq(inquiries.id, id)).limit(1);
   return rows[0] ?? null;

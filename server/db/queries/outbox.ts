@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, lte, or, sql } from "drizzle-orm";
 import { outboxEvents } from "../schema/index";
 import { clampLimit } from "./keyset";
 import type { Tx } from "@/server/db/tx";
@@ -36,24 +36,36 @@ export async function enqueue(tx: Tx, event: NewOutboxEvent): Promise<string> {
   return id;
 }
 
+/** An event left in 'processing' longer than this was abandoned by a crashed worker, and is claimed again. */
+export const STUCK_AFTER_MINUTES = 10;
+
 /**
- * Locks up to `limit` due pending events (`for update skip locked`, so two workers never take the same
- * one), marks them 'processing' and returns them. Events a crashed worker left in 'processing' are not
- * picked up here; a separate reaper has to reset them.
+ * Locks up to `limit` due events (`for update skip locked`, so two workers never take the same one), marks
+ * them 'processing', counts the attempt (`attempts + 1`) and returns them. Due means pending with
+ * `next_attempt_at` reached, or 'processing' for more than 10 minutes (a crashed worker's leftovers). Counting
+ * the attempt at claim time means an event that keeps crashing its worker still ends up dead.
  */
 export async function claimBatch(tx: Tx, limit: number): Promise<OutboxEvent[]> {
   const size = clampLimit(limit, MAX_CLAIM);
   const due = await tx
     .select({ id: outboxEvents.id })
     .from(outboxEvents)
-    .where(and(eq(outboxEvents.status, "pending"), lte(outboxEvents.nextAttemptAt, sql`now()`)))
+    .where(
+      or(
+        and(eq(outboxEvents.status, "pending"), lte(outboxEvents.nextAttemptAt, sql`now()`)),
+        and(
+          eq(outboxEvents.status, "processing"),
+          lt(outboxEvents.updatedAt, sql`now() - make_interval(mins => ${STUCK_AFTER_MINUTES})`),
+        ),
+      ),
+    )
     .orderBy(asc(outboxEvents.nextAttemptAt))
     .limit(size)
     .for("update", { skipLocked: true });
   if (due.length === 0) return [];
   return tx
     .update(outboxEvents)
-    .set({ status: "processing" })
+    .set({ status: "processing", attempts: sql`${outboxEvents.attempts} + 1` })
     .where(
       inArray(
         outboxEvents.id,

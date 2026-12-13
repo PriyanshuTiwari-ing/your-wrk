@@ -11,6 +11,9 @@ The default is `0`, and `env.ts` rejects `1` without `SITE_HOST` and the Upstash
 ## 3. AI crawler policy in `robots.ts`
 Thirteen AI crawlers are named explicitly and currently **allowed** (everything except `/api/`). This is the default, marked `// DECISION` in `app/robots.ts`. Allow or opt out per crawler (training vs search vs user-triggered fetch) is a business decision. `robots.txt` is a request, not access control.
 
+## 4. Outbox cron frequency (Vercel plan)
+`vercel.json` runs `/api/cron/outbox` once a day (`0 6 * * *`), the only schedule the Hobby plan accepts (a sub-daily cron fails the deploy there). That is enough because the primary path is `after()` in `POST /api/inquiries`, which sends the emails within seconds of the response; the cron only retries events that run could not finish and reclaims events a crashed run left in `processing`. On Vercel Pro, change the schedule to `*/5 * * * *` so retries (backoff 2, 4, 8 ... 60 minutes) are picked up promptly.
+
 ## Also open (not in the list above)
 - `site.url` is still the placeholder `https://savriol.com`; canonicals, the sitemap and JSON-LD use it.
 - All three projects are `sample: true`, so no project page emits `CreativeWork` JSON-LD.

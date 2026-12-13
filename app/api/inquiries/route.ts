@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { AppError, toPublicError } from "@/server/errors";
 import { jsonError } from "@/server/result";
 import { assertHuman } from "@/server/security/anti-spam";
@@ -5,6 +6,7 @@ import { getClientIp, hashIp } from "@/server/security/client-ip";
 import { HttpError, parseJson } from "@/server/security/request";
 import { verifyTurnstile } from "@/server/security/turnstile";
 import { userAgentFamily } from "@/server/security/user-agent";
+import { processOutboxOnce } from "@/server/jobs/outbox";
 import { createInquiry } from "@/server/services/inquiries";
 import { IdempotencyKey } from "@/server/validators/common";
 import { InquiryInput } from "@/shared/validators/inquiry";
@@ -76,6 +78,9 @@ export async function POST(request: Request): Promise<Response> {
       idempotencyKey: key.data,
       requestId,
     });
+
+    // Send the emails right after the response, so they go out within seconds. The cron run is only a safety net.
+    if (!result.replayed) after(() => processOutboxOnce({ limit: 5 }));
 
     return Response.json(
       { id: result.id },
