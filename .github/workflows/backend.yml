@@ -1,0 +1,51 @@
+name: backend
+
+# Proves the backend on real services before merge. It adds only what quality.yml does not run, so the two
+# workflows do not overlap: quality.yml has install, tsc, lint, unit tests, npm audit, build and the browser suites;
+# this one runs the integration tests (real Postgres 17 and Redis 7 in Docker: roles, RLS, idempotency, outbox,
+# optimistic concurrency, auth sessions, rate limits, health probes).
+#
+# No secrets: the containers are created by the tests, env.ts gets the fake values from scripts/dummy-env.mjs
+# (vitest.config.ts), and nothing reaches Turnstile, Resend, Cloudflare or any provider. `pull_request` (never
+# `pull_request_target`) means a fork's code never runs with this repository's token.
+#
+# The backend end-to-end job (Playwright against the production build, with Turnstile test keys and dry-run
+# email) is added here once those tests exist (sub-step 4.7).
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Docker is preinstalled on ubuntu-latest; Testcontainers starts and removes the containers itself.
+      - name: Integration tests
+        run: npm run test:int -- --reporter=default --reporter=junit --outputFile.junit=reports/vitest-integration.xml
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-reports
+          path: reports
+          if-no-files-found: ignore

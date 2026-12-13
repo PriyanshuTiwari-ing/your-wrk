@@ -39,7 +39,8 @@ export default defineConfig({
         test: {
           name: "integration",
           environment: "node",
-          env: { ...dummyEnv },
+          // LOG_LEVEL: the health tests make dependencies fail on purpose; keep their warnings out of CI logs.
+          env: { ...dummyEnv, LOG_LEVEL: "error" },
           // drizzle imports the driver itself; inline it so the alias above applies to that import too.
           server: { deps: { inline: [/drizzle-orm/] } },
           include: ["tests/integration/**/*.test.ts"],

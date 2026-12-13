@@ -9,6 +9,8 @@ export interface PostgresHarness {
   stop: () => Promise<void>;
 }
 
+// Tag for the reader, digest for the guarantee: CI always runs the exact image that was tested.
+const POSTGRES_IMAGE = "postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67";
 const DB = "savriol";
 
 function url(c: StartedPostgreSqlContainer, user: string, password: string): string {
@@ -16,7 +18,7 @@ function url(c: StartedPostgreSqlContainer, user: string, password: string): str
 }
 
 export async function startPostgres(): Promise<PostgresHarness> {
-  const container = await new PostgreSqlContainer("postgres:17-alpine").start();
+  const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
   const pw = { owner: randomBytes(16).toString("hex"), app: randomBytes(16).toString("hex"), auth: randomBytes(16).toString("hex") };
 
   // Superuser connection: role/database provisioning ONLY. Closed before any test runs.
