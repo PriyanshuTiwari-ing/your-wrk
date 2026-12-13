@@ -85,6 +85,12 @@
   "overrides": {
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    },
+    "archiver-utils": {
+      "glob": "14.0.6"
     }
   }
 }
