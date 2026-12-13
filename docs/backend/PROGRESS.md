@@ -41,7 +41,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [x] 2.7 Email templates and sender — commit: `feat(email): add react email templates and resilient resend sender` (`server/email/templates/`, `server/email/send.ts`; `resend` 6.44.0 and `@react-email/components` 1.0.12, whose `render` is bundled; email copy added to `CONTENT_BRIEF.md` and `data/portfolio.ts`; `render` checked inside a real `next build` route handler; `npm run email:preview`)
 - [x] 2.8 Outbox processor and cron sweeper — commit: `feat(jobs): add outbox processor with backoff, dead-letter and cron sweeper` (`server/jobs/outbox.ts`, `app/api/cron/outbox/route.ts`, `vercel.json` daily, see `docs/upgrade/PR-open-decisions.md` 4; `claimBatch` now also reclaims stuck rows and counts the attempt; verified on a real Postgres 16 with stubbed email sends)
 - [x] 2.9 Better Auth server configuration — commit: `feat(auth): configure invite-only better-auth with mfa, passkeys and rate limits` (`server/auth/auth.ts`, `server/auth/secondary-storage.ts`; Better Auth 1.7.30 option differences noted in the file; schema re-checked with `auth@1.7.30 generate`, no migration needed)
-- [ ] 2.10
+- [x] 2.10 Auth route, client and admin bootstrap — commit: `feat(auth): add auth route, admin client and bootstrap script` (`app/api/auth/[...all]/route.ts`, `lib/auth-client.ts`, `scripts/create-admin.ts`, `npm run admin:create`; bootstrap verified on a real Postgres 16: first run creates the admin, the second refuses, `--force-additional` allows another)
 - [ ] 2.11
 - [ ] 2.12
 - [ ] 2.13

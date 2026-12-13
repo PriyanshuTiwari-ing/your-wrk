@@ -17,7 +17,8 @@
     "db:seed": "tsx scripts/db-seed.ts",
     "db:studio": "drizzle-kit studio",
     "db:verify": "tsx scripts/db-verify-applied.ts",
-    "email:preview": "tsx scripts/email-preview.tsx"
+    "email:preview": "tsx scripts/email-preview.tsx",
+    "admin:create": "tsx --conditions=react-server scripts/create-admin.ts"
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.30",
