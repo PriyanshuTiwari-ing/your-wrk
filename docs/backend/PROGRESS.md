@@ -45,7 +45,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [x] 2.11 Authorization guards and proxy redirect — commit: `feat(auth): add server-side admin guards and optimistic proxy redirect` (`server/security/auth-guard.ts`, `proxy.ts` matcher now covers pages, rate limiting still `/api/` only; checked on a real `next start`)
 - [x] 2.12 Isolated admin shell and login — commit: `feat(admin): add isolated admin shell, login and mfa setup` (two root layouts: `(site)` and `(admin)`, see `AUDIT.md` "Route groups"; `qrcode.react` 4.2.0 added for the setup QR; the guard lives in `(protected)/layout.tsx`, not `admin/layout.tsx`, because a guard there would also wrap the sign-in page; the sign-in and TOTP flow has not been run end to end)
 - [x] 2.13 Leads management — commit: `feat(admin): add lead management with keyset pagination and occ` (`server/services/admin-leads.ts`, pages and action under `app/(admin)/admin/(protected)/leads/`, `GET /api/admin/leads`; no free-text note on a status change, because audit metadata must stay free of personal data; paging, two-tab conflict and the audit row verified on a real Postgres 16; a forged cookie gets 401 JSON from `/api/admin/leads`)
-- [ ] 2.14
+- [x] 2.14 Case study CMS — commit: `feat(admin): add case study cms with revisions, occ and tag invalidation` (`server/services/admin-case-studies.ts`, `app/(admin)/admin/(protected)/case-studies/`, `server/cache-tags.ts`; revisions, two-tab conflict, slug conflict, rollback as a new version and audit rows verified on a real Postgres 16; the public pages read the database from 2.15, until then the tags are invalidated but nothing is tagged yet)
 - [ ] 2.15
 - [ ] 2.16
 - [ ] 2.17

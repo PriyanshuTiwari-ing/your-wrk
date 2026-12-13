@@ -103,3 +103,32 @@ export async function softDelete(tx: Tx, id: string, expectedVersion: number): P
     .returning();
   return rows[0] ?? null;
 }
+
+export type Revision = typeof caseStudyRevisions.$inferSelect;
+
+/** Every case study that is not soft-deleted, in display order, for the CMS list. */
+export function adminListOrdered(tx: Tx): Promise<CaseStudy[]> {
+  return tx
+    .select()
+    .from(caseStudies)
+    .where(isNull(caseStudies.deletedAt))
+    .orderBy(asc(caseStudies.displayOrder), asc(caseStudies.createdAt), asc(caseStudies.id));
+}
+
+/** The revisions of one case study, newest first. */
+export function listRevisions(tx: Tx, caseStudyId: string): Promise<Revision[]> {
+  return tx
+    .select()
+    .from(caseStudyRevisions)
+    .where(eq(caseStudyRevisions.caseStudyId, caseStudyId))
+    .orderBy(desc(caseStudyRevisions.version));
+}
+
+export async function getRevision(tx: Tx, caseStudyId: string, version: number): Promise<Revision | null> {
+  const rows = await tx
+    .select()
+    .from(caseStudyRevisions)
+    .where(and(eq(caseStudyRevisions.caseStudyId, caseStudyId), eq(caseStudyRevisions.version, version)))
+    .limit(1);
+  return rows[0] ?? null;
+}
