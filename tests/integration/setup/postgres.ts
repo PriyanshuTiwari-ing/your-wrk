@@ -23,12 +23,14 @@ export async function startPostgres(): Promise<PostgresHarness> {
   const admin = new Client({ connectionString: container.getConnectionUri() });
   await admin.connect();
   try {
-    await admin.query(`create role savriol_owner login password '${pw.owner}'`);
+    await admin.query(`create role savriol_owner login createrole bypassrls password '${pw.owner}'`);
     await admin.query(`create database ${DB} owner savriol_owner`);
     await admin.query(`revoke all on database ${DB} from public`);
     for (const role of ["savriol_app", "savriol_auth"] as const) {
       await admin.query(`create role ${role} login nobypassrls nosuperuser nocreatedb nocreaterole password '${pw[role === "savriol_app" ? "app" : "auth"]}'`);
       await admin.query(`grant connect on database ${DB} to ${role}`);
+      // Like a Neon owner: the migrations (0003) create the group roles and grant them to these logins.
+      await admin.query(`grant ${role} to savriol_owner with admin option`);
     }
   } finally {
     await admin.end();

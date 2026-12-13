@@ -36,8 +36,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
-        run: npm run test:unit
+      - name: Unit tests (vitest)
+        run: npm run test:unit -- --coverage
+
+      - name: Unit tests (node:test)
+        run: npm run test:node
 
       - name: Audit
         run: npm audit --audit-level=high
