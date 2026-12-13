@@ -13,6 +13,8 @@ import { z } from "zod";
 const schema = z
   .strictObject({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+    /** Canonical origin of the app, with scheme (for example "https://savriol.com"). Mutating requests must come from it. */
+    APP_URL: z.url({ protocol: /^https?$/ }).optional(),
     /** Public host of the deployed site, without scheme (for example "savriol.com"). */
     SITE_HOST: z.string().min(1).optional(),
     /** HMAC key for hashing client IPs in rate-limit keys. */
@@ -51,6 +53,7 @@ const read = (value: string | undefined) => (value === "" ? undefined : value);
 
 export const env = schema.parse({
   NODE_ENV: read(process.env["NODE_ENV"]),
+  APP_URL: read(process.env["APP_URL"]),
   SITE_HOST: read(process.env["SITE_HOST"]),
   RATE_LIMIT_SECRET: read(process.env["RATE_LIMIT_SECRET"]),
   UPSTASH_REDIS_REST_URL: read(process.env["UPSTASH_REDIS_REST_URL"]),

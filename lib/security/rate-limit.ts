@@ -2,6 +2,7 @@ import { Ratelimit } from "@upstash/ratelimit";
 import { env } from "@/env";
 import { AppError } from "@/lib/errors";
 import { getRedis } from "@/lib/redis";
+import { clientKey } from "@/lib/security/client-key";
 
 export type LimiterName =
   | "contact"
@@ -176,4 +177,23 @@ export async function applyLimit(name: LimiterName, key: string): Promise<LimitR
     });
   }
   return result;
+}
+
+/**
+ * `applyLimit` keyed by the hashed client IP. A missing RATE_LIMIT_SECRET (so no
+ * key can be made) is "not configured", handled like missing Redis: fail-closed
+ * limiters refuse in production, everything else passes.
+ */
+export async function applyClientLimit(name: LimiterName, request: Request): Promise<LimitResult> {
+  let key: string;
+  try {
+    key = await clientKey(request);
+  } catch {
+    warnOnce("RATE_LIMIT_SECRET not set; cannot key by client");
+    if (FAIL_CLOSED.has(name) && env.NODE_ENV === "production") {
+      throw new AppError("UNAVAILABLE", { retryAfter: UNAVAILABLE_RETRY_SECONDS });
+    }
+    return failOpen("unconfigured");
+  }
+  return applyLimit(name, key);
 }

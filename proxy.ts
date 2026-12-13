@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { clientKey } from "@/lib/security/client-key";
+import { isOriginExempt } from "@/lib/security/origin";
 import { isSelfLimited, limit, limiterFor } from "@/lib/security/rate-limit";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -8,12 +9,29 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 let warnedKeyUnavailable = false;
 
 /**
- * Rate limits every non-safe request to /api/*. Fails open: if limiting is not
+ * For non-safe requests to /api/* (except /api/webhooks, /api/cron, /api/auth):
+ * refuses `Sec-Fetch-Site: cross-site` with 403, and marks the response
+ * `Vary: Origin, Sec-Fetch-Site`. Then rate limits every non-safe request. Rate limiting fails open: if limiting is not
  * configured or Redis is slow or down, the request passes without RateLimit-*
  * headers. Node runtime only (Proxy has no edge runtime), so there is no
  * `runtime` export.
  */
 export async function proxy(request: NextRequest) {
+  if (SAFE_METHODS.has(request.method) || isOriginExempt(request.nextUrl.pathname)) return limited(request);
+
+  // Early, cheap refusal of browser-declared cross-site mutations. Route handlers
+  // still run the strict Origin check; this only saves them (and Redis) the work.
+  const response =
+    request.headers.get("sec-fetch-site") === "cross-site"
+      ? NextResponse.json({ error: "forbidden_origin" }, { status: 403, headers: { "Cache-Control": "no-store" } })
+      : await limited(request);
+
+  // The verdict depends on these headers, so shared caches must key on them.
+  response.headers.append("Vary", "Origin, Sec-Fetch-Site");
+  return response;
+}
+
+async function limited(request: NextRequest) {
   if (SAFE_METHODS.has(request.method) || isSelfLimited(request.nextUrl.pathname)) return NextResponse.next();
 
   let result;

@@ -31,6 +31,22 @@ function cspHeaders() {
 const knownSlugs = projects.map((project) => project.slug).join("|");
 const unknownWorkSlug = `/work/:slug((?!(?:${knownSlugs})(?:/|$))[^/]+)`;
 
+/**
+ * Pins Server Actions' own Origin-vs-Host check to the canonical host, which
+ * matters behind a proxy that rewrites Host. next.config cannot import env.ts,
+ * so this reads APP_URL directly (env.ts has already validated it by build time).
+ * bodySizeLimit stays at the 1 MB default.
+ */
+function appHost(): string[] {
+  const raw = process.env["APP_URL"];
+  if (!raw) return [];
+  try {
+    return [new URL(raw).host];
+  } catch {
+    return [];
+  }
+}
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -44,6 +60,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     sri: { algorithm: "sha256" },
+    serverActions: { allowedOrigins: appHost() },
   },
   rewrites() {
     return Promise.resolve({ beforeFiles: [{ source: unknownWorkSlug, destination: "/__not-found" }] });

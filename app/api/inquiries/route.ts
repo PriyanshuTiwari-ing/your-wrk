@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { AppError, jsonError } from "@/lib/errors";
-import { clientKey } from "@/lib/security/client-key";
-import { applyLimit } from "@/lib/security/rate-limit";
+import { assertSameOrigin } from "@/lib/security/origin";
+import { applyClientLimit, applyLimit } from "@/lib/security/rate-limit";
 import { parseJson } from "@/lib/security/request";
 
 /**
  * Inquiry intake. Only the abuse gate and body validation exist so far; the
  * handler never accepts a valid inquiry yet (501) because Turnstile, storage
- * and email arrive in later steps. Order matters: rate limits run first, so a
+ * and email arrive in later steps. Order matters: the origin check, then rate limits, so a
  * flood is stopped before any Turnstile call or body work.
  */
 const inquirySchema = z.strictObject({
@@ -18,8 +18,10 @@ const inquirySchema = z.strictObject({
 
 export async function POST(request: Request) {
   try {
+    // Cheapest check first: a foreign origin is refused before it costs a Redis call.
+    assertSameOrigin(request);
     // Per hashed IP first, so one noisy client's rejected requests do not eat the global budget.
-    await applyLimit("intake", await clientKey(request));
+    await applyClientLimit("intake", request);
     await applyLimit("intake-global", "all");
 
     // TODO(next step): verify Turnstile here, before anything else touches the body.
