@@ -1,5 +1,6 @@
-import { Client, DatabaseError } from "pg";
+import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { asRole, failure, NO_PRIVILEGE, RLS_VIOLATION } from "./setup/rls.ts";
 
 /**
  * app_anon, tested the way production reaches it: log in as savriol_app (no table privileges of its own),
@@ -49,30 +50,7 @@ afterAll(async () => {
   await Promise.all([app.end(), owner.end()]);
 });
 
-/** Runs `fn` as app_anon inside a transaction that is always rolled back. */
-async function asAnon<T>(fn: (c: Client) => Promise<T>): Promise<T> {
-  await app.query("begin");
-  try {
-    await app.query("select set_config('role', 'app_anon', true)");
-    return await fn(app);
-  } finally {
-    await app.query("rollback");
-  }
-}
-
-/** The error a statement raises. Fails the test if the statement succeeds. */
-async function failure(statement: Promise<unknown>): Promise<DatabaseError> {
-  try {
-    await statement;
-  } catch (error) {
-    if (error instanceof DatabaseError) return error;
-    throw error;
-  }
-  throw new Error("expected the statement to fail, but it succeeded");
-}
-
-const NO_PRIVILEGE = /^permission denied for table /;
-const RLS_VIOLATION = /^new row violates row-level security policy/;
+const asAnon = <T>(fn: (c: Client) => Promise<T>) => asRole(app, "app_anon", fn);
 
 const newInquiry = `insert into inquiries (name, email, project_type, budget, message, status, version)
   values ('A', 'a@example.com', 'web', 'undisclosed', 'a message long enough', `;
