@@ -4,6 +4,12 @@ import { dummyEnv } from "./scripts/dummy-env.mjs";
 
 const root = import.meta.dirname;
 
+const appAliases = [
+  // `server-only` throws outside a React Server build; tests are plain Node.
+  { find: /^server-only$/, replacement: path.join(root, "tests/unit/stubs/server-only.ts") },
+  { find: /^@\//, replacement: `${root}/` },
+];
+
 export default defineConfig({
   test: {
     coverage: {
@@ -14,13 +20,7 @@ export default defineConfig({
     },
     projects: [
       {
-        resolve: {
-          alias: [
-            // `server-only` throws outside a React Server build; tests are plain Node.
-            { find: /^server-only$/, replacement: path.join(root, "tests/unit/stubs/server-only.ts") },
-            { find: /^@\//, replacement: `${root}/` },
-          ],
-        },
+        resolve: { alias: appAliases },
         test: {
           name: "unit",
           environment: "node",
@@ -29,9 +29,19 @@ export default defineConfig({
         },
       },
       {
+        resolve: {
+          alias: [
+            ...appAliases,
+            // Neon's WebSocket driver cannot reach a plain Postgres container; see the shim.
+            { find: /^@neondatabase\/serverless$/, replacement: path.join(root, "tests/integration/setup/neon-pg-shim.ts") },
+          ],
+        },
         test: {
           name: "integration",
           environment: "node",
+          env: { ...dummyEnv },
+          // drizzle imports the driver itself; inline it so the alias above applies to that import too.
+          server: { deps: { inline: [/drizzle-orm/] } },
           include: ["tests/integration/**/*.test.ts"],
           globalSetup: ["tests/integration/setup/global.ts"],
           hookTimeout: 120_000,
