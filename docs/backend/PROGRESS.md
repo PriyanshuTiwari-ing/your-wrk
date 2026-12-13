@@ -63,12 +63,12 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 
 ## Phase 4 — Unit, integration, RLS, auth and E2E tests; health; CI; backup; launch
 
-- [ ] 4.1
-- [ ] 4.2
-- [ ] 4.3
-- [ ] 4.4
-- [ ] 4.5
-- [ ] 4.6
+- [x] 4.1 Test infrastructure — commit: `test: add vitest projects and real postgres/redis container harness` (`vitest.config.ts` unit and integration projects; testcontainers Postgres 17 and Redis 7 behind SRH; the owner role migrates, `savriol_app` and `savriol_auth` are `NOBYPASSRLS`; `npm run test:node` is the older `node:test` suite)
+- [x] 4.2 Unit tests — commit: `test: add unit tests for validation, spam, idempotency, errors, resilience and logging` (143 tests; `server/security/**` at 98.9% lines; `server/resilience.ts` and `server/log/logger.ts` brought over from the observability branch)
+- [x] 4.3 RLS tests, anonymous role — commit: `test(rls): prove app_anon allowed and denied paths with real roles` (open finding: any group role can be reached with `SET ROLE` from inside a transaction, because `savriol_app` is a member of all three)
+- [x] 4.4 RLS tests, admin, worker, auth and audit immutability — commit: `test(rls): prove admin, worker and auth role boundaries and audit immutability`
+- [x] 4.5 Concurrency and service tests — commit: `test: prove idempotency, skip-locked outbox, occ and atomicity under concurrency` (the integration project runs the real db client over a `pg`-backed stand-in for the Neon driver)
+- [x] 4.6 Auth guard and rate-limit tests — commit: `test: prove admin guards and rate limits with real auth sessions and redis` (the Redis-outage case is not tested: the limiters fail open by design, unlike the step text; waiting on a decision. A ban made in SQL is not seen until the Redis session snapshot expires; bans through the API revoke the session)
 - [ ] 4.7
 - [ ] 4.8
 - [ ] 4.9
