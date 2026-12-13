@@ -29,6 +29,8 @@ const schema = z
     R2_PUBLIC_BASE_URL: z.url({ protocol: /^https$/ }).optional(),
     /** Error-tracking DSN. With it set and @sentry/nextjs installed, lib/log/report.ts also forwards errors to Sentry. */
     SENTRY_DSN: z.url({ protocol: /^https$/ }).optional(),
+    /** Svix signing secret of the Resend webhook ("whsec_..."). Without it the webhook endpoint answers 503. */
+    RESEND_WEBHOOK_SECRET: z.string().startsWith("whsec_").min(12).optional(),
     /** Minimum severity written by lib/log/logger.ts. */
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
     /** "1" enforces the CSP; "0" keeps it report-only. */
@@ -72,6 +74,7 @@ export const env = schema.parse({
   R2_ENDPOINT: read(process.env["R2_ENDPOINT"]),
   R2_PUBLIC_BASE_URL: read(process.env["R2_PUBLIC_BASE_URL"]),
   SENTRY_DSN: read(process.env["SENTRY_DSN"]),
+  RESEND_WEBHOOK_SECRET: read(process.env["RESEND_WEBHOOK_SECRET"]),
   LOG_LEVEL: read(process.env["LOG_LEVEL"]),
   CSP_ENFORCE: read(process.env["CSP_ENFORCE"]),
   ANALYTICS_ENABLED: read(process.env["ANALYTICS_ENABLED"]),

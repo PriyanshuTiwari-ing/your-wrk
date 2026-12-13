@@ -61,7 +61,7 @@ const matches = (pathname: string, paths: string[]) =>
  * limiter would double-count and its RateLimit-* headers would overwrite the
  * route's own.
  */
-const SELF_LIMITED_PATHS = ["/api/inquiries"];
+const SELF_LIMITED_PATHS = ["/api/inquiries", "/api/webhooks"];
 
 export const isSelfLimited = (pathname: string) => matches(pathname.replace(/\/+$/, "") || "/", SELF_LIMITED_PATHS);
 
