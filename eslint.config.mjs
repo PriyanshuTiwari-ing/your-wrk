@@ -63,8 +63,9 @@ export default defineConfig([
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
     },
   },
-  // node:test's describe/it return promises that the runner itself awaits.
-  { files: ["tests/unit/**/*.ts"], rules: { "@typescript-eslint/no-floating-promises": "off" } },
+  // node:test's describe/it return promises that the runner itself awaits. Only those files: Vitest tests
+  // (*.test.ts) and everything else keep the rule, so a forgotten await in a test is an error.
+  { files: ["tests/unit/**/*.unit.ts"], rules: { "@typescript-eslint/no-floating-promises": "off" } },
   {
     rules: {
       "no-eval": "error",
