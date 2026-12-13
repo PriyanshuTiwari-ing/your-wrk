@@ -17,6 +17,7 @@
     "db:seed": "tsx scripts/db-seed.ts",
     "db:studio": "drizzle-kit studio",
     "db:verify": "tsx scripts/db-verify-applied.ts",
+    "db:checksum": "tsx scripts/db-checksum.ts",
     "email:preview": "tsx scripts/email-preview.tsx",
     "admin:create": "tsx --conditions=react-server scripts/create-admin.ts",
     "test:node": "node --import ./tests/unit/register.mjs --conditions=react-server --experimental-transform-types --no-warnings --test \"tests/unit/*.unit.ts\"",

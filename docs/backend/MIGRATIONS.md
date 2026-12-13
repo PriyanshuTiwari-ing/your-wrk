@@ -100,7 +100,7 @@ There are no down migrations (rule 1), so undoing a bad migration means restorin
 neonctl branches restore production pre-migrate-2026-12-14 --project-id <project-id>
 ```
 
-The same restore is available in the Neon console (Branches, Restore). Point-in-time restore works inside the project's history-retention window; check the window on the current plan. A restore also discards every write made after the restore point, such as inquiries submitted in the meantime, so restore only when the damage is worse than losing them, and say so in the incident notes. Afterwards run `npm run db:verify` against the restored database: it must exit 0 with the migration list you expect.
+The restore itself is proved by the drill in [BACKUP.md](BACKUP.md) (`npm run db:checksum` before and after). The same restore is available in the Neon console (Branches, Restore). Point-in-time restore works inside the project's history-retention window; check the window on the current plan. A restore also discards every write made after the restore point, such as inquiries submitted in the meantime, so restore only when the damage is worse than losing them, and say so in the incident notes. Afterwards run `npm run db:verify` against the restored database: it must exit 0 with the migration list you expect.
 
 **c. Schema fixes go forward.** Fix the mistake in a **new** migration. Never edit, rename, reorder or delete a migration that has been applied anywhere; the migrator skips an edited file silently. `npm run db:verify` compares the files in `drizzle/` with `drizzle.__drizzle_migrations` and exits 1 if a migration is not applied, was edited after it was applied, or was applied but has no file. Run it after every migration and in the deploy pipeline.
 
