@@ -5,6 +5,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { admin, twoFactor } from "better-auth/plugins";
 import { getEnv } from "@/env";
+import { auditSecurityEvents, auditTwoFactorEnabled, requireFreshForSensitivePaths } from "@/server/auth/hooks";
+import { FRESH_AGE_SECONDS } from "@/server/auth/policy";
 import { createSecondaryStorage } from "@/server/auth/secondary-storage";
 import { authDb } from "@/server/db/client";
 import { getRedis } from "@/server/db/redis";
@@ -46,7 +48,7 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 12,
-    freshAge: 60 * 10,
+    freshAge: FRESH_AGE_SECONDS,
     storeSessionInDatabase: true,
     cookieCache: { enabled: true, maxAge: 300 },
   },
@@ -68,6 +70,9 @@ export const auth = betterAuth({
       "/two-factor/*": { window: 60, max: 5 },
     },
   },
+
+  hooks: { before: requireFreshForSensitivePaths, after: auditSecurityEvents },
+  databaseHooks: { user: { update: { after: auditTwoFactorEnabled } } },
 
   plugins: [
     admin({ defaultRole: "user", adminRoles: ["admin"] }),

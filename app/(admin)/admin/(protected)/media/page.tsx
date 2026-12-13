@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { listMedia } from "@/server/services/media";
 import { requireAdminPage } from "@/server/security/auth-guard-page";
 import { MediaAltForm } from "../../../_components/MediaAltForm";
+import { MediaDeleteButton } from "../../../_components/MediaDeleteButton";
 import { MediaUpload } from "../../../_components/MediaUpload";
 
 async function Grid() {
@@ -27,6 +28,7 @@ async function Grid() {
             {item.mimeType.replace("image/", "")} · {item.width}×{item.height} · {Math.round(item.byteSize / 1024)} KB
           </p>
           <MediaAltForm id={item.id} alt={item.alt ?? ""} />
+          <MediaDeleteButton id={item.id} />
         </li>
       ))}
     </ul>

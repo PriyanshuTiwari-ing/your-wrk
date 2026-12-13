@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { dummyEnv } from "@/scripts/dummy-env.mjs";
 
@@ -21,6 +21,9 @@ const MOVES: Array<[string, string]> = [
   ["lib/telemetry/server-timing.ts", "server/services/telemetry/server-timing.ts"],
 ];
 
+/** Shims removed in 2.17: nothing imported the old path any more. The old file must stay gone. */
+const REMOVED = new Set(["lib/security/csp.ts", "lib/security/headers.ts", "lib/contact/escape-html.ts"]);
+
 /** Loaded by next.config.ts in plain Node, where `import "server-only"` would throw. */
 const NO_SERVER_ONLY = new Set(["server/security/csp.ts", "server/security/headers.ts"]);
 
@@ -28,7 +31,7 @@ const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta
 const strip = (path: string) => path.replace(/\.ts$/, "");
 
 describe("compatibility shims (old path re-exports the new one)", () => {
-  for (const [oldPath, newPath] of MOVES) {
+  for (const [oldPath, newPath] of MOVES.filter(([oldPath]) => !REMOVED.has(oldPath))) {
     it(`${oldPath} is a one-line re-export of ${newPath}`, async () => {
       assert.equal(read(oldPath).trim(), `export * from "@/${strip(newPath)}";`);
 
@@ -41,6 +44,15 @@ describe("compatibility shims (old path re-exports the new one)", () => {
       assert.ok(names.length > 0, "the module exports nothing");
       assert.deepEqual(Object.keys(oldModule).sort(), [...names].sort());
       for (const name of names) assert.equal(oldModule[name], newModule[name], `${name} differs through the shim`);
+    });
+  }
+});
+
+describe("removed shims", () => {
+  for (const [oldPath, newPath] of MOVES.filter(([oldPath]) => REMOVED.has(oldPath))) {
+    it(`${oldPath} is gone and ${newPath} exists`, () => {
+      assert.equal(existsSync(new URL(`../../${oldPath}`, import.meta.url)), false);
+      assert.equal(existsSync(new URL(`../../${newPath}`, import.meta.url)), true);
     });
   }
 });

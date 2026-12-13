@@ -309,3 +309,7 @@ Both are the registry's `latest` and the highest stable version. In this version
 | `app/global-not-found.tsx` (`experimental.globalNotFound`) | The 404 for unmatched URLs, in the site chrome. It replaces `app/not-found.tsx`, whose client imports would have been downloaded by every page, admin included. `app/_not-found-content.tsx` holds the content. |
 
 Checked on the production build: the rendered HTML of `/` and `/work/editorial-storefront` is the same as before the move (scripts, comments and the generated font class names aside), the admin pages' chunks contain no Lenis or Motion, and a 404 answers 404 with the site chrome. Differences: `og:image` is now the explicit `/opengraph-image.png` (no cache-busting query, no `og:image:type`), and the 404 page no longer carries the site's Open Graph tags (it is `noindex`).
+
+## Compatibility re-exports removed (sub-step 2.17)
+
+Of the twelve one-line re-exports left by 0.7, three had no importer left and were deleted: `lib/security/csp.ts`, `lib/security/headers.ts` and `lib/contact/escape-html.ts`. The other nine are still imported, by `proxy.ts` and the routes under `app/api/` (`collect`, `contact`, `rum`), and stay until those imports move to `@/server/...`.

@@ -19,11 +19,12 @@ const MESSAGES = {
 type AuthError = { status?: number } | null | undefined;
 const messageFor = (error: AuthError, fallback: string) => (error?.status === 429 ? MESSAGES.rateLimited : fallback);
 
-export function LoginForm({ next, forbidden }: { next: string; forbidden: boolean }) {
+export function LoginForm({ next, forbidden, reauth = false }: { next: string; forbidden: boolean; reauth?: boolean }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("password");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(forbidden ? MESSAGES.forbidden : null);
+  const notice = reauth ? "For this change, sign in again to confirm it's you." : null;
 
   function done() {
     // Checked again here: `next` arrives as a prop, but a navigation target is worth one more look.
@@ -116,6 +117,7 @@ export function LoginForm({ next, forbidden }: { next: string; forbidden: boolea
 
   return (
     <div className="flex flex-col gap-6">
+      {notice ? <p className="text-lead text-ink">{notice}</p> : null}
       <form onSubmit={submitPassword} className="flex flex-col gap-6" aria-busy={busy}>
         <label className="flex flex-col gap-2">
           <span className={label}>Email</span>

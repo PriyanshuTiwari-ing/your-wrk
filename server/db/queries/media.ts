@@ -51,3 +51,9 @@ export async function setAlt(tx: Tx, id: string, alt: string | null): Promise<bo
   const rows = await tx.update(mediaAssets).set({ alt }).where(eq(mediaAssets.id, id)).returning({ id: mediaAssets.id });
   return rows.length > 0;
 }
+
+/** Removes the row and returns its storage key, or null if there was none. Case studies that used it as a cover keep their page (the key is set null). */
+export async function deleteById(tx: Tx, id: string): Promise<string | null> {
+  const rows = await tx.delete(mediaAssets).where(eq(mediaAssets.id, id)).returning({ r2Key: mediaAssets.r2Key });
+  return rows[0]?.r2Key ?? null;
+}

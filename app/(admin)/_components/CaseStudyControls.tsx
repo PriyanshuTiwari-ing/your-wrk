@@ -9,6 +9,7 @@ import {
   rollbackCaseStudyAction,
   unpublishCaseStudyAction,
 } from "../admin/(protected)/case-studies/actions";
+import { needsReauth, reauthUrl } from "./reauth";
 import { primaryButton, secondaryButton } from "./styles";
 
 type Props = { id: string; version: number; status: string };
@@ -23,7 +24,11 @@ export function CaseStudyControls({ id, version, status }: Props) {
     setMessage(null);
     startTransition(async () => {
       const result = await action({ id, expectedVersion: version });
-      if (!result.ok) { setMessage(result.error.message); return; }
+      if (!result.ok) {
+        if (needsReauth(result.error)) router.push(reauthUrl() as "/admin/login");
+        else setMessage(result.error.message);
+        return;
+      }
       if (after) after();
       else router.refresh();
     });

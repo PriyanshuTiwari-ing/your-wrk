@@ -1,9 +1,9 @@
 import "server-only";
 import { insertAudit } from "@/server/db/queries/audit";
-import { getById, insertPending, listVerified, markRejected, markVerified, setAlt, type MediaAsset } from "@/server/db/queries/media";
+import { deleteById, getById, insertPending, listVerified, markRejected, markVerified, setAlt, type MediaAsset } from "@/server/db/queries/media";
 import { MAX_MEDIA_BYTES } from "@/server/db/schema/content";
 import { AppError } from "@/server/errors";
-import { adminTx } from "@/server/security/auth-guard";
+import { adminTx, freshAdminTx } from "@/server/security/auth-guard";
 import { deleteObject, headObject, presignPut, publicUrl, readObject, PRESIGN_EXPIRES_SECONDS } from "@/server/storage/r2";
 import { ALLOWED_IMAGE_TYPES, EXTENSIONS, verifyImage, type AllowedImageType } from "@/server/storage/verify-image";
 import { z } from "@/shared/zod";
@@ -132,4 +132,22 @@ export function updateMediaAlt(id: string, alt: string | null): Promise<void> {
     if (!(await setAlt(tx, id, alt))) throw new AppError("NOT_FOUND");
     await insertAudit(tx, { actorType: "admin", actorId: admin.userId, action: "media.alt_updated", targetType: "media_asset", targetId: id });
   });
+}
+
+/**
+ * Deletes an asset: the row and its audit entry first, then the object (best effort: an object left behind is an
+ * orphan nothing links to). Needs a fresh session.
+ */
+export async function deleteMedia(id: string): Promise<void> {
+  const key = await freshAdminTx(async (tx, admin) => {
+    const removed = await deleteById(tx, id);
+    if (!removed) throw new AppError("NOT_FOUND");
+    await insertAudit(tx, { actorType: "admin", actorId: admin.userId, action: "media.deleted", targetType: "media_asset", targetId: id });
+    return removed;
+  });
+  try {
+    await deleteObject(key);
+  } catch {
+    console.warn("media: could not delete a stored object after its row was removed");
+  }
 }

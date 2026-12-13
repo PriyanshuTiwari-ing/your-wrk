@@ -14,7 +14,7 @@ import {
   type NewCaseStudy,
 } from "@/server/db/queries/case-studies";
 import { AppError } from "@/server/errors";
-import { adminTx, type AdminIdentity } from "@/server/security/auth-guard";
+import { adminTx, freshAdminTx, type AdminIdentity } from "@/server/security/auth-guard";
 import { RESTORED_FIELDS, isUniqueViolation, snapshotOf } from "@/server/services/case-study-snapshot";
 import { CaseStudyInput, type CaseStudyUpdateInput } from "@/shared/validators/case-study";
 import type { Tx } from "@/server/db/tx";
@@ -173,7 +173,8 @@ export const updateCaseStudy = (id: string, expectedVersion: number, input: Omit
 export const publishCaseStudy = (id: string, expectedVersion: number) => adminTx((tx, admin) => publishIn(tx, admin, id, expectedVersion));
 export const unpublishCaseStudy = (id: string, expectedVersion: number) => adminTx((tx, admin) => unpublishIn(tx, admin, id, expectedVersion));
 export const archiveCaseStudy = (id: string, expectedVersion: number) => adminTx((tx, admin) => archiveIn(tx, admin, id, expectedVersion));
-export const softDeleteCaseStudy = (id: string, expectedVersion: number) => adminTx((tx, admin) => softDeleteIn(tx, admin, id, expectedVersion));
+/** Deleting needs a fresh session (see server/auth/policy.ts). */
+export const softDeleteCaseStudy = (id: string, expectedVersion: number) => freshAdminTx((tx, admin) => softDeleteIn(tx, admin, id, expectedVersion));
 export const rollbackCaseStudy = (id: string, expectedVersion: number, toVersion: number) =>
   adminTx((tx, admin) => rollbackIn(tx, admin, id, expectedVersion, toVersion));
 
