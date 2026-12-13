@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import { projects } from "./data/portfolio";
-import { buildCsp } from "./lib/security/csp";
+import { buildCsp, integrationSources } from "./lib/security/csp";
 import { securityHeaders } from "./lib/security/headers";
 
 const isDev = process.env.NODE_ENV === "development";
@@ -13,7 +13,15 @@ const trustedTypes = "require-trusted-types-for 'script'";
  * CSP_ENFORCE=1 to enforce the CSP; Trusted Types stays report-only either way.
  */
 function cspHeaders() {
-  const csp = buildCsp({ isDev, enforce: enforceCsp });
+  const csp = buildCsp({
+    isDev,
+    enforce: enforceCsp,
+    ...integrationSources({
+      turnstile: Boolean(process.env["TURNSTILE_SITE_KEY"]),
+      r2Endpoint: process.env["R2_ENDPOINT"] || undefined,
+      r2PublicBase: process.env["R2_PUBLIC_BASE_URL"] || undefined,
+    }),
+  });
   return enforceCsp
     ? [
         { key: "Content-Security-Policy", value: csp },

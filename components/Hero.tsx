@@ -2,6 +2,7 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { AnchorLink } from "@/components/islands/AnchorLink";
 import { MagneticButton } from "@/components/islands/MagneticButton";
 import { bookingHref, hero, site } from "@/data/portfolio";
+import { safeHref } from "@/lib/security/href";
 import { CONTAINER, GRID, cn, pad } from "@/lib/utils";
 
 export function Hero() {
@@ -32,7 +33,7 @@ export function Hero() {
           <div className="flex flex-col gap-8 lg:col-span-8">
             <p className="text-lead max-w-[60ch] text-ink">{hero.positioning}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <MagneticButton href={bookingHref}>
+              <MagneticButton href={safeHref(bookingHref) ?? "#contact"}>
                 {hero.primaryCta}
                 <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden="true" />
               </MagneticButton>

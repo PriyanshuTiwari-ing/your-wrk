@@ -21,6 +21,12 @@ const schema = z
     RATE_LIMIT_SECRET: z.string().min(32).optional(),
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+    /** Cloudflare Turnstile site key (public). Setting it adds challenges.cloudflare.com to script-src and frame-src. */
+    TURNSTILE_SITE_KEY: z.string().min(1).optional(),
+    /** R2 S3 endpoint for browser uploads. Added to connect-src. https only. */
+    R2_ENDPOINT: z.url({ protocol: /^https$/ }).optional(),
+    /** Public base URL for R2 images. Added to img-src. https only. */
+    R2_PUBLIC_BASE_URL: z.url({ protocol: /^https$/ }).optional(),
     /** "1" enforces the CSP; "0" keeps it report-only. */
     CSP_ENFORCE: z.enum(["0", "1"]).default("0"),
     /** Analytics stays off until the EU legal review is done. */
@@ -58,6 +64,9 @@ export const env = schema.parse({
   RATE_LIMIT_SECRET: read(process.env["RATE_LIMIT_SECRET"]),
   UPSTASH_REDIS_REST_URL: read(process.env["UPSTASH_REDIS_REST_URL"]),
   UPSTASH_REDIS_REST_TOKEN: read(process.env["UPSTASH_REDIS_REST_TOKEN"]),
+  TURNSTILE_SITE_KEY: read(process.env["TURNSTILE_SITE_KEY"]),
+  R2_ENDPOINT: read(process.env["R2_ENDPOINT"]),
+  R2_PUBLIC_BASE_URL: read(process.env["R2_PUBLIC_BASE_URL"]),
   CSP_ENFORCE: read(process.env["CSP_ENFORCE"]),
   ANALYTICS_ENABLED: read(process.env["ANALYTICS_ENABLED"]),
 });

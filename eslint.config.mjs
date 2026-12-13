@@ -16,6 +16,19 @@ const PROCESS_ENV_ALLOWED = [
   "playwright.config.ts", // test runner config, outside the app bundle
 ];
 
+/** Raw HTML is allowed in exactly one file (see the override below). */
+const HTML_SINK = {
+  selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+  message: "Raw HTML is only allowed in components/seo/json-ld.tsx, where JSON is escaped.",
+};
+
+/** sql.raw() splices a string into the query text. The allowlist is empty: use bound parameters. */
+const SQL_RAW = {
+  selector:
+    "MemberExpression[object.name='sql'][property.name='raw'], MemberExpression[object.name='sql'][computed=true][property.value='raw']",
+  message: "sql.raw is banned (SQL injection). Use sql`...${value}` with bound parameters or the query builder.",
+};
+
 export default defineConfig([
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "playwright-report/**", "test-results/**", ".lighthouseci/**"]),
 
@@ -55,13 +68,7 @@ export default defineConfig([
       "no-eval": "error",
       "no-implied-eval": "error",
       "no-new-func": "error",
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message: "Raw HTML is only allowed in components/seo/json-ld.tsx, where JSON is escaped.",
-        },
-      ],
+      "no-restricted-syntax": ["error", HTML_SINK, SQL_RAW],
       "no-restricted-imports": [
         "error",
         {
@@ -86,7 +93,7 @@ export default defineConfig([
   },
   {
     files: ["components/seo/json-ld.tsx"],
-    rules: { "no-restricted-syntax": "off" },
+    rules: { "no-restricted-syntax": ["error", SQL_RAW] }, // HTML_SINK is the one exemption; SQL_RAW has none
   },
   {
     files: PROCESS_ENV_ALLOWED,

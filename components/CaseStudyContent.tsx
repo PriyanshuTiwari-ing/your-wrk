@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DrawerClose } from "@/components/islands/CaseStudyDrawer";
 import { ProjectVisual, VISUAL_SIZES } from "@/components/ProjectVisual";
 import { getNextProject, getProjectIndex, type Project } from "@/data/portfolio";
+import { externalLinkProps, safeHref } from "@/lib/security/href";
 import { cn, pad } from "@/lib/utils";
 
 type CaseStudyContentProps = {
@@ -19,10 +20,14 @@ export function CaseStudyContent({ project, variant }: CaseStudyContentProps) {
   const next = getNextProject(project.slug);
   const Title = isDrawer ? "h2" : "h1";
   const Beat = isDrawer ? "h3" : "h2"; // one level under the title, no skipped level
+  // Every outbound href passes safeHref (https or mailto only); a bad value hides the link.
+  const liveHref = safeHref(project.links.live);
+  const demoHref = safeHref(project.links.demo);
+  const repoHref = safeHref(project.links.repo);
   const links = [
-    project.links.live ? { label: "Live site", href: project.links.live } : null,
-    project.links.demo ? { label: "Demo", href: project.links.demo } : null,
-    project.links.repo ? { label: "Repository", href: project.links.repo } : null,
+    liveHref ? { label: "Live site", href: liveHref } : null,
+    demoHref ? { label: "Demo", href: demoHref } : null,
+    repoHref ? { label: "Repository", href: repoHref } : null,
   ].filter((link): link is { label: string; href: string } => link !== null);
 
   const beats = [
@@ -43,11 +48,10 @@ export function CaseStudyContent({ project, variant }: CaseStudyContentProps) {
           {pad(getProjectIndex(project.slug))} / {project.client} · {project.year}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          {project.links.live ? (
+          {liveHref ? (
             <a
-              href={project.links.live}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={liveHref}
+              {...externalLinkProps(liveHref)}
               className="text-ui inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-ink transition-colors duration-[160ms] ease-editorial hover:text-accent"
             >
               Live site
@@ -139,8 +143,7 @@ export function CaseStudyContent({ project, variant }: CaseStudyContentProps) {
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    {...externalLinkProps(link.href)}
                     className="text-ui inline-flex min-h-11 items-center gap-1 text-ink transition-colors duration-[160ms] ease-editorial hover:text-accent"
                   >
                     {link.label}
