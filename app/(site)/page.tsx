@@ -5,14 +5,16 @@ import { Contact } from "@/components/Contact";
 import { Hero } from "@/components/Hero";
 import { Journey } from "@/components/Journey";
 import { WorkIndex } from "@/components/islands/WorkIndex";
-import { getSectionIndices, projects, showJourney } from "@/data/portfolio";
+import { getSectionIndices, showJourney } from "@/data/portfolio";
+import { getPublishedCaseStudies } from "@/server/services/public-content";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function Home() {
+export default async function Home() {
   const indices = getSectionIndices();
+  const projects = await getPublishedCaseStudies();
 
   return (
     <>

@@ -1,15 +1,15 @@
 import { notFound } from "next/navigation";
 import { CaseStudyContent } from "@/components/CaseStudyContent";
 import { CaseStudyDrawer } from "@/components/islands/CaseStudyDrawer";
-import { getProject, projects } from "@/data/portfolio";
+import { getCaseStudyBySlug, getPublishedCaseStudies } from "@/server/services/public-content";
 
-export function generateStaticParams() {
-  return projects.map((project) => ({ slug: project.slug }));
+export async function generateStaticParams() {
+  return (await getPublishedCaseStudies()).map((project) => ({ slug: project.slug }));
 }
 
 export default async function InterceptedWorkPage({ params }: PageProps<"/work/[slug]">) {
   const { slug } = await params;
-  const project = getProject(slug);
+  const project = await getCaseStudyBySlug(slug);
   if (!project) notFound();
 
   return (

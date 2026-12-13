@@ -17,3 +17,8 @@ Thirteen AI crawlers are named explicitly and currently **allowed** (everything 
 ## Also open (not in the list above)
 - `site.url` is still the placeholder `https://savriol.com`; canonicals, the sitemap and JSON-LD use it.
 - All three projects are `sample: true`, so no project page emits `CreativeWork` JSON-LD.
+
+## 5. New case studies created in the CMS cannot get a page yet (sub-step 2.15)
+Two things still use the bundled project list, so the CMS can edit and publish the three seeded case studies but cannot add a fourth page:
+- **`next.config.ts`** builds its rewrite of unknown `/work/<slug>` URLs to a 404 from `data/portfolio.ts`. A slug created in the CMS is not on that list, so its URL answers 404. The rewrite exists because a `notFound()` inside a prerendered page would answer 200. Options: keep the rewrite and regenerate it at build time from the database (a new case study then needs a redeploy), or drop the rewrite and accept a soft 404 for unknown slugs.
+- **`components/CaseStudyContent.tsx`** (frozen) takes the case study as a prop but looks up the "next project" link and the "01 /" index itself with `getNextProject` and `getProjectIndex` from `data/portfolio.ts`. For the seeded studies that is correct; for a reordered, added or removed one it is not. Minimal option: add two optional props to the component, `next` and `index`, defaulting to today's lookups, and pass them from the pages (needs the UI freeze guard lifted).

@@ -2,19 +2,20 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CaseStudyContent } from "@/components/CaseStudyContent";
 import { JsonLd } from "@/components/seo/json-ld";
-import { getProject, projects, site } from "@/data/portfolio";
+import { site } from "@/data/portfolio";
 import { projectSchema } from "@/lib/seo/schema";
+import { getCaseStudyBySlug, getPublishedCaseStudies } from "@/server/services/public-content";
 
 /** The static card in app/opengraph-image.png, shared by every page. */
 const SOCIAL_IMAGE = "/opengraph-image.png";
 
-export function generateStaticParams() {
-  return projects.map((project) => ({ slug: project.slug }));
+export async function generateStaticParams() {
+  return (await getPublishedCaseStudies()).map((project) => ({ slug: project.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/work/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const project = getProject(slug);
+  const project = await getCaseStudyBySlug(slug);
   if (!project) return {};
 
   const title = `${project.title} — ${project.domain}`;
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
 
 export default async function WorkPage({ params }: PageProps<"/work/[slug]">) {
   const { slug } = await params;
-  const project = getProject(slug);
+  const project = await getCaseStudyBySlug(slug);
   if (!project) notFound();
 
   return (

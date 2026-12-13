@@ -63,24 +63,5 @@ export function toRow(project: Project, order: number, publishedAt: Date): CaseS
   };
 }
 
-/** Row -> Project, for a case study without a cover. */
-export function fromRow(row: CaseStudyRow): Project {
-  return {
-    slug: row.slug,
-    title: row.title,
-    domain: row.domain ?? "",
-    year: String(row.year),
-    outcome: row.summary,
-    client: row.clientName ?? "",
-    role: row.role ?? "",
-    sample: row.isSample,
-    context: row.content.context ?? "",
-    architecture: row.content.architecture ?? "",
-    result: row.content.result ?? "",
-    metrics: row.content.metrics ?? [],
-    tags: row.techTags,
-    links: { live: row.liveUrl, repo: row.repoUrl, demo: row.demoUrl },
-    visual: row.visual,
-    cover: null,
-  };
-}
+/** Row -> Project, for a case study without a cover. The one implementation is the one the public pages use. */
+export { rowToProject as fromRow } from "../../server/services/project-mapping";
