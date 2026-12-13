@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { env } from "@/env";
+import { AppError, jsonError } from "@/lib/errors";
 import { requestLog } from "@/lib/log/logger";
+import { reportRequestError } from "@/lib/log/report";
 import { HttpError, assertSameOrigin, parseJson } from "@/lib/security/request";
 import { BOT_UA, normalizePath } from "@/lib/telemetry/collect";
 
@@ -64,7 +66,6 @@ const bodySchema = z.array(metricSchema).max(10);
 const NO_STORE = { "Cache-Control": "no-store" };
 const noContent = () => new Response(null, { status: 204, headers: NO_STORE });
 
-let warned = false;
 
 export async function POST(request: Request) {
   const ua = request.headers.get("user-agent") ?? "";
@@ -88,10 +89,7 @@ export async function POST(request: Request) {
     if (error instanceof HttpError) {
       return Response.json({ error: error.code }, { status: error.status, headers: NO_STORE });
     }
-    if (!warned) {
-      warned = true;
-      requestLog(request).warn({ component: "rum" }, "unexpected error");
-    }
-    return Response.json({ error: "internal" }, { status: 500, headers: NO_STORE });
+    await reportRequestError(error, request);
+    return jsonError(new AppError("INTERNAL"));
   }
 }

@@ -10,6 +10,7 @@ const SOURCE = ["**/*.{ts,tsx,mts}"];
 const PROCESS_ENV_ALLOWED = [
   "env.ts",
   "next.config.ts",
+  "instrumentation.ts", // NEXT_RUNTIME is set by Next itself, not by us
   "lib/security/**",
   "lib/telemetry/**",
   "app/api/**",

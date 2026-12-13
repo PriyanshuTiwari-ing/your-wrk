@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AppError, jsonError } from "@/lib/errors";
 import { requestLog } from "@/lib/log/logger";
+import { reportRequestError } from "@/lib/log/report";
 import { assertSameOrigin } from "@/lib/security/origin";
 import { applyClientLimit, applyLimit } from "@/lib/security/rate-limit";
 import { parseJson } from "@/lib/security/request";
@@ -34,9 +35,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "not_implemented" }, { status: 501, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     // Codes only: never the body, the address or the error message.
-    const log = requestLog(request);
-    if (error instanceof AppError) log.info({ route: "inquiries", code: error.code }, "inquiry rejected");
-    else log.error({ route: "inquiries", errorName: error instanceof Error ? error.name : "unknown" }, "inquiry failed");
-    return jsonError(error);
+    if (error instanceof AppError) {
+      requestLog(request).info({ route: "inquiries", code: error.code }, "inquiry rejected");
+      return jsonError(error);
+    }
+    await reportRequestError(error, request);
+    return jsonError(new AppError("INTERNAL"));
   }
 }

@@ -1,13 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { child } from "@/lib/log/logger";
+import { isRequestId } from "@/lib/log/request-id";
 import { clientKey } from "@/lib/security/client-key";
 import { isOriginExempt } from "@/lib/security/origin";
 import { isSelfLimited, limit, limiterFor } from "@/lib/security/rate-limit";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-
-/** A request id we accept from a caller: 16 to 64 of [A-Za-z0-9-]. Anything else could forge or split a log line. */
-const REQUEST_ID = /^[A-Za-z0-9-]{16,64}$/;
 
 // Misconfiguration must be visible without flooding logs: warn once per process.
 let warnedKeyUnavailable = false;
@@ -30,7 +28,7 @@ type Forward = () => NextResponse;
  */
 export async function proxy(request: NextRequest) {
   const incoming = request.headers.get("x-request-id");
-  const requestId = incoming && REQUEST_ID.test(incoming) ? incoming : crypto.randomUUID();
+  const requestId = isRequestId(incoming) ? incoming : crypto.randomUUID();
 
   const headers = new Headers(request.headers);
   headers.set("x-request-id", requestId);

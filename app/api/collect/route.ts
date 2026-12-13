@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { env } from "@/env";
+import { AppError, jsonError } from "@/lib/errors";
 import { requestLog } from "@/lib/log/logger";
+import { reportRequestError } from "@/lib/log/report";
 import { getRedis } from "@/lib/redis";
 import { clientIp } from "@/lib/security/client-key";
 import { HttpError, assertSameOrigin, parseJson } from "@/lib/security/request";
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
     if (error instanceof HttpError) {
       return respond(Response.json({ error: error.code }, { status: error.status, headers: NO_STORE }), timing);
     }
-    warnOnce(request, "unexpected error");
-    return respond(Response.json({ error: "internal" }, { status: 500, headers: NO_STORE }), timing);
+    await reportRequestError(error, request);
+    return respond(jsonError(new AppError("INTERNAL")), timing);
   }
 }

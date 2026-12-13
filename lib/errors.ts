@@ -8,13 +8,14 @@ import "server-only";
  * `jsonError` renders it the same way.)
  */
 
-export type AppErrorCode = "RATE_LIMITED" | "UNAVAILABLE" | "VALIDATION" | "FORBIDDEN_ORIGIN";
+export type AppErrorCode = "RATE_LIMITED" | "UNAVAILABLE" | "VALIDATION" | "FORBIDDEN_ORIGIN" | "INTERNAL";
 
 const STATUS: Record<AppErrorCode, number> = {
   RATE_LIMITED: 429,
   UNAVAILABLE: 503,
   VALIDATION: 400,
   FORBIDDEN_ORIGIN: 403,
+  INTERNAL: 500,
 };
 
 /** What the limiter decided, so a 429 can carry the standard RateLimit-* headers. */
