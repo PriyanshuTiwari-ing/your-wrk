@@ -30,6 +30,10 @@ jobs:
       - name: Fake environment
         run: node scripts/print-dummy-env.mjs >> "$GITHUB_ENV"
 
+      # tsc needs the route types (PageProps, LayoutProps) that Next generates; a fresh checkout has none.
+      - name: Generate route types
+        run: npx next typegen
+
       - name: Type check
         run: npx tsc --noEmit
 

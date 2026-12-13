@@ -7,6 +7,9 @@ import { dummyEnv } from "./scripts/dummy-env.mjs";
  */
 export default defineConfig({
   testDir: "./tests",
+  // Browser tests are *.spec.ts. Vitest owns *.test.ts (and the node:test files are *.unit.ts), which Playwright's
+  // default pattern would otherwise pick up from the same folder and fail on.
+  testMatch: "**/*.spec.ts",
   forbidOnly: Boolean(process.env["CI"]),
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
