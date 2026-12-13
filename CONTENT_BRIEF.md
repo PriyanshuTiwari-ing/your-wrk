@@ -92,6 +92,10 @@ Voice: first person, plain verbs, concrete nouns. No buzzwords (the ban list is 
 - Form success: `Message sent.` · `I reply within one business day, IST.` (reuses the SLA line)
 - Form errors: `Couldn't send that. Email hello@savriol.com instead.` (server or network failure, address from the Email channel) · `Something looked off. Wait a moment and try again.` (rejected input or sent too fast) · `Too many messages. Try again in a few minutes.` (rate limit)
 
+## Emails (sent from the inquiry outbox)
+- Visitor confirmation: subject `Got your message` · heading `Thanks, {first name}.` · `Your message reached me.` + the SLA line (`I reply within one business day, IST.`) · `I'll read it in full and reply from this address. If it is urgent, email {Email channel address}.` · label `What you sent` before the quoted message (first 300 characters, `…` after) · sign-off `Priyanshu Tiwari · Savriol`
+- Founder notification: subject `New inquiry: {name}` · label rows `Name` · `Email` · `Company` · `Subject` · `Project type` · `Budget` · `Timeline` · `Message` · link `Open in admin →`
+
 ## Footer
 - Left: `© 2026 Priyanshu Tiwari · Savriol` / `Set in Plus Jakarta Sans, Inter and JetBrains Mono. Built with Next.js.`
 - Right: `Delhi NCR` + live time · `Back to top ↑`

@@ -38,7 +38,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [x] 2.4 Idempotency service — commit: `feat(services): add transactional idempotency service` (`server/services/idempotency.ts`; an expired key is taken over in the same statement; `AppError` gained `retryAfter`; verified on a real Postgres 16 under RLS, concurrency proof stays in 4.5)
 - [x] 2.5 Inquiry creation service — commit: `feat(services): add atomic inquiry creation with outbox and audit` (`server/services/inquiries.ts`; verified end to end on a real Postgres 16 under RLS: replay, mismatch, no personal data in outbox, audit or idempotency rows)
 - [ ] 2.6
-- [ ] 2.7
+- [x] 2.7 Email templates and sender — commit: `feat(email): add react email templates and resilient resend sender` (`server/email/templates/`, `server/email/send.ts`; `resend` 6.44.0 and `@react-email/components` 1.0.12, whose `render` is bundled; email copy added to `CONTENT_BRIEF.md` and `data/portfolio.ts`; `render` checked inside a real `next build` route handler; `npm run email:preview`)
 - [ ] 2.8
 - [ ] 2.9
 - [ ] 2.10

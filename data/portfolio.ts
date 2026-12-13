@@ -357,6 +357,32 @@ export const contactForm = {
   },
 } as const;
 
+/** Copy for the two inquiry emails (CONTENT_BRIEF.md, "Emails"). */
+export const emailCopy = {
+  client: {
+    subject: "Got your message",
+    heading: (firstName: string) => `Thanks, ${firstName}.`,
+    received: "Your message reached me.",
+    next: `I'll read it in full and reply from this address. If it is urgent, email ${contact.email}.`,
+    quoteLabel: "What you sent",
+    signOff: "Priyanshu Tiwari \u00b7 Savriol",
+  },
+  founder: {
+    subject: (name: string) => `New inquiry: ${name}`,
+    openInAdmin: "Open in admin \u2192",
+    labels: {
+      name: "Name",
+      email: "Email",
+      company: "Company",
+      subject: "Subject",
+      projectType: "Project type",
+      budget: "Budget",
+      timeline: "Timeline",
+      message: "Message",
+    },
+  },
+} as const;
+
 export function getChannels(): Channel[] {
   const channels: Array<Channel | null> = [
     { label: "Email", href: `mailto:${contact.email}`, display: contact.email },

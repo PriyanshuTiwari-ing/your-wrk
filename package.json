@@ -16,11 +16,13 @@
     "db:check": "drizzle-kit check",
     "db:seed": "tsx scripts/db-seed.ts",
     "db:studio": "drizzle-kit studio",
-    "db:verify": "tsx scripts/db-verify-applied.ts"
+    "db:verify": "tsx scripts/db-verify-applied.ts",
+    "email:preview": "tsx scripts/email-preview.tsx"
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.30",
     "@neondatabase/serverless": "1.2.2",
+    "@react-email/components": "1.0.12",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "better-auth": "1.7.30",
@@ -35,6 +37,7 @@
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "resend": "6.44.0",
     "server-only": "0.0.1",
     "tailwind-merge": "^3.7.3",
     "web-vitals": "^6.2.3",
