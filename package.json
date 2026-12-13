@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "check:headers": "node scripts/check-headers.mjs",
-    "check:env": "node --conditions=react-server --experimental-strip-types --no-warnings scripts/check-env.mjs"
+    "check:env": "node --conditions=react-server --experimental-strip-types --no-warnings scripts/check-env.mjs",
+    "test:unit": "vitest run --project unit",
+    "test:int": "vitest run --project integration",
+    "test": "npm run test:unit && npm run test:int"
   },
   "dependencies": {
     "@upstash/ratelimit": "^2.2.4",
@@ -30,7 +33,9 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4.3.3",
-    "@types/node": "^20",
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
@@ -38,10 +43,13 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-no-unsanitized": "^4.1.5",
     "impeccable": "^4.13.11",
+    "pg": "8.23.1",
     "postcss": "^8.5.35",
     "tailwindcss": "4.3.3",
+    "testcontainers": "12.2.2",
     "typescript": "^5",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "eslint-plugin-jsx-a11y": {

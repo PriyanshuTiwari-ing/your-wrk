@@ -1,0 +1,47 @@
+import { randomBytes } from "node:crypto";
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { Client } from "pg";
+import { runMigrations } from "../../../db/migrate.ts";
+
+export interface PostgresHarness {
+  urls: { owner: string; app: string; auth: string };
+  stop: () => Promise<void>;
+}
+
+const DB = "savriol";
+
+function url(c: StartedPostgreSqlContainer, user: string, password: string): string {
+  return `postgresql://${user}:${encodeURIComponent(password)}@${c.getHost()}:${c.getPort()}/${DB}`;
+}
+
+export async function startPostgres(): Promise<PostgresHarness> {
+  const container = await new PostgreSqlContainer("postgres:17-alpine").start();
+  const pw = { owner: randomBytes(16).toString("hex"), app: randomBytes(16).toString("hex"), auth: randomBytes(16).toString("hex") };
+
+  // Superuser connection: role/database provisioning ONLY. Closed before any test runs.
+  const admin = new Client({ connectionString: container.getConnectionUri() });
+  await admin.connect();
+  try {
+    await admin.query(`create role savriol_owner login password '${pw.owner}'`);
+    await admin.query(`create database ${DB} owner savriol_owner`);
+    await admin.query(`revoke all on database ${DB} from public`);
+    for (const role of ["savriol_app", "savriol_auth"] as const) {
+      await admin.query(`create role ${role} login nobypassrls nosuperuser nocreatedb nocreaterole password '${pw[role === "savriol_app" ? "app" : "auth"]}'`);
+      await admin.query(`grant connect on database ${DB} to ${role}`);
+    }
+  } finally {
+    await admin.end();
+  }
+
+  const urls = {
+    owner: url(container, "savriol_owner", pw.owner),
+    app: url(container, "savriol_app", pw.app),
+    auth: url(container, "savriol_auth", pw.auth),
+  };
+  await runMigrations(urls.owner);
+
+  return { urls, stop: async () => {
+      await container.stop();
+    },
+  };
+}
