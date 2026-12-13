@@ -29,6 +29,50 @@ const APP_DB_MESSAGE =
 const NO_IO_IN_TX_MESSAGE =
   "No network calls (fetch, email) inside a withTx callback: they hold a connection and a transaction open while they wait. Do the I/O before or after withTx.";
 
+/**
+ * Import sources that must never reach the browser: the server directory (except errors.ts, which holds no secrets and
+ * says client code may import it), the server-only environment, the server-only marker package, and the lib/ re-exports
+ * of server code. `\x2F` is a slash: esquery regex literals cannot contain a bare one.
+ */
+const SERVER_ONLY_SOURCE =
+  "^(@\\x2Fserver(?!\\x2Ferrors$)(\\x2F|$)|@\\x2Fenv$|(\\.\\.?\\x2F)+env$|server-only$|@\\x2Flib\\x2F(redis|security\\x2F|contact\\x2F|telemetry\\x2F(collect|salt|server-timing))|(\\.\\.?\\x2F)+(.*\\x2F)?server\\x2F)";
+const CLIENT_BOUNDARY_MESSAGE =
+  "Server code must not reach the browser: this file ships to it. Call a Server Action or a route handler instead, or import types with `import type`.";
+
+/** A runtime import (not `import type`) of server-only code, anywhere in the file. */
+const serverImports = (within = "") =>
+  ["ImportDeclaration[importKind!='type']", "ImportExpression"].map((node) => ({
+    selector: `${within}${node}[source.value=/${SERVER_ONLY_SOURCE}/]`,
+    message: CLIENT_BOUNDARY_MESSAGE,
+  }));
+
+const BASE_SYNTAX = [
+  {
+    selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+    message: "Raw HTML is only allowed in components/seo/json-ld.tsx, where JSON is escaped.",
+  },
+  // SQL goes through Drizzle with bound parameters. sql.raw splices text into the query: an injection sink.
+  {
+    selector: "MemberExpression[object.name='sql'][property.name='raw']",
+    message: "sql.raw is banned: it puts text into the query. Use the query builder or sql`...${value}` (bound parameters).",
+  },
+  // Renaming the import would hide sql.raw from the selector above.
+  {
+    selector: "ImportDeclaration[source.value=/^drizzle-orm/] > ImportSpecifier[imported.name='sql'][local.name!='sql']",
+    message: "Import `sql` from drizzle-orm without renaming it, so the sql.raw ban can see it.",
+  },
+  // Direct calls only: a helper that fetches on the callback's behalf is not caught here.
+  {
+    selector: "CallExpression[callee.name='withTx'] CallExpression[callee.name=/^(fetch|send[A-Z].*)$/]",
+    message: NO_IO_IN_TX_MESSAGE,
+  },
+  {
+    selector:
+      "CallExpression[callee.name='withTx'] CallExpression[callee.object.name='globalThis'][callee.property.name='fetch']",
+    message: NO_IO_IN_TX_MESSAGE,
+  },
+];
+
 export default defineConfig([
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "playwright-report/**", "test-results/**", ".lighthouseci/**"]),
 
@@ -71,33 +115,7 @@ export default defineConfig([
       "no-eval": "error",
       "no-implied-eval": "error",
       "no-new-func": "error",
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message: "Raw HTML is only allowed in components/seo/json-ld.tsx, where JSON is escaped.",
-        },
-        // SQL goes through Drizzle with bound parameters. sql.raw splices text into the query: an injection sink.
-        {
-          selector: "MemberExpression[object.name='sql'][property.name='raw']",
-          message: "sql.raw is banned: it puts text into the query. Use the query builder or sql`...${value}` (bound parameters).",
-        },
-        // Renaming the import would hide sql.raw from the selector above.
-        {
-          selector: "ImportDeclaration[source.value=/^drizzle-orm/] > ImportSpecifier[imported.name='sql'][local.name!='sql']",
-          message: "Import `sql` from drizzle-orm without renaming it, so the sql.raw ban can see it.",
-        },
-        // Direct calls only: a helper that fetches on the callback's behalf is not caught here.
-        {
-          selector: "CallExpression[callee.name='withTx'] CallExpression[callee.name=/^(fetch|send[A-Z].*)$/]",
-          message: NO_IO_IN_TX_MESSAGE,
-        },
-        {
-          selector:
-            "CallExpression[callee.name='withTx'] CallExpression[callee.object.name='globalThis'][callee.property.name='fetch']",
-          message: NO_IO_IN_TX_MESSAGE,
-        },
-      ],
+      "no-restricted-syntax": ["error", ...BASE_SYNTAX, ...serverImports("Program:has(> ExpressionStatement[directive='use client']) ")],
       "no-restricted-imports": [
         "error",
         {
@@ -115,6 +133,11 @@ export default defineConfig([
         },
       ],
     },
+  },
+  // UI and the code client forms share never import server code, whether or not the file says "use client".
+  {
+    files: ["components/**/*.{ts,tsx}", "shared/**/*.{ts,tsx}"],
+    rules: { "no-restricted-syntax": ["error", ...BASE_SYNTAX, ...serverImports()] },
   },
   {
     files: ["components/seo/json-ld.tsx"],
