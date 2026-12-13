@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { clientKey } from "@/lib/security/client-key";
-import { limit, limiterFor } from "@/lib/security/rate-limit";
+import { isSelfLimited, limit, limiterFor } from "@/lib/security/rate-limit";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -14,7 +14,7 @@ let warnedKeyUnavailable = false;
  * `runtime` export.
  */
 export async function proxy(request: NextRequest) {
-  if (SAFE_METHODS.has(request.method)) return NextResponse.next();
+  if (SAFE_METHODS.has(request.method) || isSelfLimited(request.nextUrl.pathname)) return NextResponse.next();
 
   let result;
   try {

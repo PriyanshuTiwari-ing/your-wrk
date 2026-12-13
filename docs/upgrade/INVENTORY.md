@@ -527,3 +527,15 @@ Decisions where the strict sets disagreed with existing code:
 **Not verifiable here:** CodeQL and Semgrep need GitHub / the Semgrep registry; osv-scanner parsed the lockfile (455 packages) but api.osv.dev is blocked from this container. gitleaks ran locally: 39 commits, no leaks.
 
 Gate: `tsc`, lint, build clean; Playwright 44/44 (the 5 CSP/axe/focus tests from 4.6 are in a stash on `upgrade/4-gpu-a11y`, not on this branch); collector 62/62, RUM route 63/63, rate limit 40/40, RUM client 40/40, Server-Timing and the env matrix unchanged.
+
+## Phase 3.1: per-IP and per-action rate limits
+
+Extended `lib/security/rate-limit.ts` (there is no `src/`; the plan's `src/server/security/` path maps here) rather than adding a second limiter. New sliding-window limiters, all on the shared `ephemeralCache` and 400 ms timeout: `intake` 5/10 m per hashed IP, `intake-global` 200/1 m, `admin-mutation` 60/1 m per user id, `admin-api` 120/1 m per user id, `webhook` 300/1 m per provider, `cron` 12/1 m global. The old `contact`, `beacon` and `api` limiters are unchanged and still drive `proxy.ts`.
+
+- `applyLimit(name, key)` throws `AppError` `RATE_LIMITED` (429, `retryAfter` seconds) when over the limit. If Redis errors or times out, `intake` and `intake-global` throw `UNAVAILABLE` (503, `Retry-After: 30`); all other limiters fail open. With Redis **not configured**, intake fails open in development and test (so local work does not need Upstash) and **closed in production**.
+- `lib/errors.ts`: `AppError` and `jsonError`. A `RATE_LIMITED` response carries `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (delta-seconds).
+- `app/api/inquiries/route.ts` is a **stub**: per-IP then global limit, then body validation (400), then 501. No Turnstile, storage or email yet. It exists so the limits have a real route. It deliberately has no same-origin check yet, so it can be exercised with curl.
+- `proxy.ts` skips `/api/inquiries` (`isSelfLimited`): its generic limiter double-counted and its `RateLimit-*` headers overwrote the route's.
+- **Not wired, because the surfaces do not exist yet:** admin Server Actions, `/api/admin/**`, webhooks, cron, Better Auth (2.9). Call `applyLimit("admin-mutation" | "admin-api", userId)`, `("webhook", provider)`, `("cron", "global")` when they land.
+
+Verified against a real `redis-server` behind a small Upstash-REST adapter (real Lua sliding-window script, not a mock of the limiter): seven POSTs gave `400 400 400 400 400 429 429`, the 429 carrying `Retry-After`, `RateLimit-Limit: 5`, `RateLimit-Remaining: 0`; with Redis stopped, intake answered 503 `Retry-After: 30` while `/api/rum` still passed. Not run against real Upstash.

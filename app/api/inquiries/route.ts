@@ -1,0 +1,35 @@
+import { z } from "zod";
+import { AppError, jsonError } from "@/lib/errors";
+import { clientKey } from "@/lib/security/client-key";
+import { applyLimit } from "@/lib/security/rate-limit";
+import { parseJson } from "@/lib/security/request";
+
+/**
+ * Inquiry intake. Only the abuse gate and body validation exist so far; the
+ * handler never accepts a valid inquiry yet (501) because Turnstile, storage
+ * and email arrive in later steps. Order matters: rate limits run first, so a
+ * flood is stopped before any Turnstile call or body work.
+ */
+const inquirySchema = z.strictObject({
+  name: z.string().min(1).max(120),
+  email: z.email().max(254),
+  message: z.string().min(1).max(5_000),
+});
+
+export async function POST(request: Request) {
+  try {
+    // Per hashed IP first, so one noisy client's rejected requests do not eat the global budget.
+    await applyLimit("intake", await clientKey(request));
+    await applyLimit("intake-global", "all");
+
+    // TODO(next step): verify Turnstile here, before anything else touches the body.
+    try {
+      await parseJson(request, inquirySchema);
+    } catch {
+      throw new AppError("VALIDATION");
+    }
+    return Response.json({ error: "not_implemented" }, { status: 501, headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
