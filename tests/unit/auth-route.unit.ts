@@ -56,7 +56,7 @@ describe("auth client", () => {
         if (["node_modules", ".next", ".git", "tests", "docs"].includes(name)) continue;
         const path = `${dir}/${name}`;
         if (statSync(path).isDirectory()) walk(path);
-        else if (/\.(ts|tsx)$/.test(name) && /auth-client/.test(readFileSync(path, "utf8")) && !path.includes("/admin/") && !path.endsWith("lib/auth-client.ts")) {
+        else if (/\.(ts|tsx)$/.test(name) && /auth-client/.test(readFileSync(path, "utf8")) && !path.includes("/(admin)/") && !path.endsWith("lib/auth-client.ts")) {
           offenders.push(path);
         }
       }

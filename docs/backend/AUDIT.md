@@ -60,9 +60,9 @@ The single source is the typed module `data/portfolio.ts` (exports include `site
 
 | Reader | Uses |
 |---|---|
-| `app/page.tsx` | `projects`, `getSectionIndices`, `showJourney` |
-| `app/work/[slug]/page.tsx`, `app/@drawer/(.)work/[slug]/page.tsx` | `getProject`, `projects` (`generateStaticParams`), `site` |
-| `app/layout.tsx`, `app/robots.ts`, `app/sitemap.ts` | `site`, `projects` |
+| `app/(site)/page.tsx` | `projects`, `getSectionIndices`, `showJourney` |
+| `app/(site)/work/[slug]/page.tsx`, `app/(site)/@drawer/(.)work/[slug]/page.tsx` | `getProject`, `projects` (`generateStaticParams`), `site` |
+| `app/(site)/layout.tsx`, `app/robots.ts`, `app/sitemap.ts` | `site`, `projects` |
 | `next.config.ts` | `projects` (builds the known-slug rewrite) |
 | `components/Hero`, `About`, `Capabilities`, `Journey`, `Contact`, `Footer`, `Header`, `CaseStudyContent`, `ProjectVisual`, `components/islands/WorkIndex`, `ContactForm`, `HeaderClock` | their own section export |
 | `lib/seo/schema.ts` | `about`, `capabilities`, `contact`, `site`, `Project` (JSON-LD) |
@@ -295,3 +295,17 @@ Both are the registry's `latest` and the highest stable version. In this version
 - **`updated_at` is bumped by Drizzle (`$onUpdate`), not by a database trigger.** An update made any other way will not change it.
 - **No row-level security, grants or privileges exist yet** on these tables. Until the later steps add them, no application role can read them.
 - **`content` is plain text, never HTML.** The database enforces only that it is an object; the Zod validators of Phase 2 must restrict its shape and keep text out of markup.
+
+## Route groups (sub-step 2.12)
+
+`app/layout.tsx` is gone. There are two root layouts, so the admin area never downloads the public site's code:
+
+| Path | What it is |
+|---|---|
+| `app/(site)/layout.tsx` | The public root layout: metadata, then `RootDocument` and `SiteChrome` (header, footer, JSON-LD, Motion, Lenis, the `@drawer` slot). `page.tsx`, `work/` and `@drawer/` moved under `(site)/`; URLs are unchanged. |
+| `app/(admin)/layout.tsx` | The admin root layout: `RootDocument` only. The admin pages are in `app/(admin)/admin/`. |
+| `app/_document.tsx`, `app/_fonts.ts` | The shared `<html>`/`<body>`, fonts, theme provider and `globals.css`. |
+| `app/_site-chrome.tsx` | The public chrome, previously inline in the root layout. |
+| `app/global-not-found.tsx` (`experimental.globalNotFound`) | The 404 for unmatched URLs, in the site chrome. It replaces `app/not-found.tsx`, whose client imports would have been downloaded by every page, admin included. `app/_not-found-content.tsx` holds the content. |
+
+Checked on the production build: the rendered HTML of `/` and `/work/editorial-storefront` is the same as before the move (scripts, comments and the generated font class names aside), the admin pages' chunks contain no Lenis or Motion, and a 404 answers 404 with the site chrome. Differences: `og:image` is now the explicit `/opengraph-image.png` (no cache-busting query, no `og:image:type`), and the 404 page no longer carries the site's Open Graph tags (it is `noindex`).

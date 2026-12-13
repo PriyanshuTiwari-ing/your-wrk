@@ -92,9 +92,10 @@ describe("proxy", () => {
 });
 
 describe("admin entry points check the session themselves", () => {
-  it("every page, layout and route under /admin and /api/admin calls requireAdmin or adminTx", () => {
+  it("every page, route and guarded layout under /admin and /api/admin calls requireAdmin or adminTx", () => {
     const offenders: string[] = [];
-    const exempt = ["app/admin/login/", "app/admin/security/setup/"];
+    // The sign-in page and the two layouts that only frame pages; every page, route and the guarded layout must check.
+    const exempt = ["app/(admin)/admin/(public)/login/", "app/(admin)/admin/layout.tsx", "app/(admin)/admin/(public)/layout.tsx"];
     const walk = (dir: string) => {
       if (!existsSync(dir)) return;
       for (const name of readdirSync(dir)) {
@@ -105,7 +106,7 @@ describe("admin entry points check the session themselves", () => {
         }
       }
     };
-    walk("app/admin");
+    walk("app/(admin)/admin");
     walk("app/api/admin");
     assert.deepEqual(offenders, []);
   });

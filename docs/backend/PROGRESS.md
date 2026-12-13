@@ -43,7 +43,7 @@ A sub-step is ticked here in the same commit that completes it. A commit cannot 
 - [x] 2.9 Better Auth server configuration — commit: `feat(auth): configure invite-only better-auth with mfa, passkeys and rate limits` (`server/auth/auth.ts`, `server/auth/secondary-storage.ts`; Better Auth 1.7.30 option differences noted in the file; schema re-checked with `auth@1.7.30 generate`, no migration needed)
 - [x] 2.10 Auth route, client and admin bootstrap — commit: `feat(auth): add auth route, admin client and bootstrap script` (`app/api/auth/[...all]/route.ts`, `lib/auth-client.ts`, `scripts/create-admin.ts`, `npm run admin:create`; bootstrap verified on a real Postgres 16: first run creates the admin, the second refuses, `--force-additional` allows another)
 - [x] 2.11 Authorization guards and proxy redirect — commit: `feat(auth): add server-side admin guards and optimistic proxy redirect` (`server/security/auth-guard.ts`, `proxy.ts` matcher now covers pages, rate limiting still `/api/` only; checked on a real `next start`)
-- [ ] 2.12
+- [x] 2.12 Isolated admin shell and login — commit: `feat(admin): add isolated admin shell, login and mfa setup` (two root layouts: `(site)` and `(admin)`, see `AUDIT.md` "Route groups"; `qrcode.react` 4.2.0 added for the setup QR; the guard lives in `(protected)/layout.tsx`, not `admin/layout.tsx`, because a guard there would also wrap the sign-in page; the sign-in and TOTP flow has not been run end to end)
 - [ ] 2.13
 - [ ] 2.14
 - [ ] 2.15

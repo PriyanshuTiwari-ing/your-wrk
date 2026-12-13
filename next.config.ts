@@ -46,12 +46,18 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     sri: { algorithm: "sha256" },
+    // app/global-not-found.tsx: the 404 for unmatched URLs, with the site chrome, without a root not-found.tsx.
+    globalNotFound: true,
   },
   rewrites() {
     return Promise.resolve({ beforeFiles: [{ source: unknownWorkSlug, destination: "/__not-found" }] });
   },
   headers() {
-    return Promise.resolve([{ source: "/:path*", headers: [...securityHeaders, ...cspHeaders()] }]);
+    return Promise.resolve([
+      { source: "/:path*", headers: [...securityHeaders, ...cspHeaders()] },
+      // The admin area is never indexed, whatever a crawler is told elsewhere.
+      { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
+    ]);
   },
 };
 
