@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+export const instant = false
+
 export default async function Home() {
   const indices = getSectionIndices();
   const projects = await getPublishedCaseStudies();
