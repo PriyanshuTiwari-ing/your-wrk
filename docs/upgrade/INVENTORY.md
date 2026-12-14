@@ -1,5 +1,65 @@
 # Upgrade inventory (Phase 0.1)
 
+## Re-baseline at `fa44917` (branch `upgrade/0-baseline`)
+
+The sections below this one were recorded before Phases 1–4 landed and are partly stale (they say there is no `proxy.ts`, that client files live in `components/`, and that fonts are `next/font/google`). This section is the current truth; the older text is kept as history. No application code was changed to record it.
+
+| Item | Current value |
+|---|---|
+| next / react | 16.5.1 / 19.3.1 (≥ 16, so `proxy.ts`, `cacheComponents` and `partialPrefetching` apply; all are enabled) |
+| motion / lenis | 15.0.2 / 1.3.30 |
+| tailwindcss / typescript | 4.3.3 (no config file) / 5.9.3 strict |
+| zod | 4.6.7, now a direct dependency (`env.ts`, API routes) |
+| Package manager | npm (`package-lock.json`); `.npmrc` sets `ignore-scripts=true` |
+| Hosting | Undetermined: no `vercel.json`, `netlify.toml`, `wrangler.*`, `.vercel/`, `open-next.*` |
+
+**`proxy.ts`** (root, Node runtime, matcher `/api/:path*`): rate-limits non-GET/HEAD/OPTIONS requests with Upstash via `lib/security/rate-limit.ts`, keyed by an HMAC of the client IP. Fails open when limiting is unconfigured or Redis errors. Adds `RateLimit-*` headers, returns 429 with `Retry-After` when exceeded. There is no `middleware.ts`.
+
+**`next.config.ts`**: `cacheComponents`, `partialPrefetching`, `typedRoutes`, `experimental.sri` (sha256), security headers plus a report-only CSP (`CSP_ENFORCE=1` enforces), and a `beforeFiles` rewrite that sends unknown `/work/<slug>` to `/__not-found` so they answer a real 404.
+
+**`'use client'` files (14, all leaves):**
+
+| File | Reason |
+|---|---|
+| `components/islands/ThemeProvider.tsx` | `next-themes` context, `localStorage`, class on `<html>` |
+| `components/islands/ThemeToggle.tsx` | `useTheme`, mount detection |
+| `components/islands/HeaderClock.tsx` | `setInterval` clock, `Intl.DateTimeFormat` |
+| `components/islands/CopyEmailButton.tsx` | `navigator.clipboard`, timers |
+| `components/islands/MotionProvider.tsx` | `LazyMotion` / `MotionConfig` context |
+| `components/islands/SmoothScroll.tsx` | Lenis root instance, Motion `frame` loop, `matchMedia` |
+| `components/islands/Reveal.tsx` | `whileInView`, `useReducedMotion` |
+| `components/islands/MagneticButton.tsx` | pointer events, motion values, `matchMedia` |
+| `components/islands/WorkIndex.tsx` | hover/focus preview state, `m.*` |
+| `components/islands/CaseStudyDrawer.tsx` | key events, focus trap, `inert`, scroll lock, `router.back()`, Lenis stop/start |
+| `components/islands/AnchorLink.tsx` | `useLenis`, `history.pushState` |
+| `components/islands/anchor-focus.tsx` | `useLenis`, hash-change focus management |
+| `components/islands/ScrollToTopButton.tsx` | `useLenis` / scroll |
+| `components/islands/RumReporter.tsx` | `web-vitals`, `PerformanceObserver`, beacons to `/api/rum` |
+
+**Motion / Lenis:** `motion/react` in `MotionProvider`, `SmoothScroll`, `MagneticButton`, `CaseStudyDrawer`, `Reveal`, `motion-features.ts`, `lib/motion.ts`; `motion/react-m` in `MagneticButton`, `CaseStudyDrawer`, `WorkIndex`, `Reveal`. `framer-motion` is never imported. Lenis: one root `ReactLenis` in `SmoothScroll` (`autoRaf: false`, stepped from Motion `frame`), consumed via `useLenis` in `CaseStudyDrawer`, `AnchorLink`, `anchor-focus`, `ScrollToTopButton`. Not mounted under `prefers-reduced-motion: reduce`.
+
+**Design tokens:** `app/globals.css` holds `:root` / `.dark` semantic variables (`--surface-*`, `--line-*`, `--ink-*`, `--brand-accent*`, `--signal-ok`, `--sheet-shadow`, `--scrim`, `--header-h`), an `@theme inline` colour/font/radius/ease bridge, and an `@theme` fluid type scale. Fonts are self-hosted Latin-only variable woff2 in `app/fonts/` (Plus Jakarta Sans, Inter, JetBrains Mono) via `next/font/local`, exposed as `--font-jakarta`, `--font-inter`, `--font-jetbrains`.
+
+**Routes (`npm run build`):**
+
+| Route | Rendering |
+|---|---|
+| `/`, `/_not-found`, `/icon.svg`, `/opengraph-image.png`, `/robots.txt`, `/sitemap.xml` | Static (○) |
+| `/work/[slug]` → `editorial-storefront`, `operations-dashboard`, `support-triage-agent` | Static (○) via `generateStaticParams`; the `[slug]` shell is Partial Prerender (◐) |
+| `@drawer/(.)work/[slug]` (intercepting) | Same three slugs static; shell ◐ |
+| `/api/collect`, `/api/csp-report`, `/api/rum` | Dynamic (ƒ) |
+| Proxy (Middleware) | ƒ, `/api/*` only |
+
+**Third-party:** no `<script src>`, no `next/script`, no iframes, no external image hosts, no runtime requests to other origins (fonts are local). Server-side only: Upstash Redis REST (rate limiting, analytics counters).
+
+**`dangerouslySetInnerHTML` / `innerHTML` / `eval`:** one use, `components/seo/json-ld.tsx:11` (`<script type="application/ld+json">`, escaped JSON built from `data/portfolio.ts`). ESLint forbids new ones (`eslint.config.mjs`). `innerHTML`, `eval`, `new Function`: none. `next-themes` injects its own inline script.
+
+**Visual baseline (0.2):** `playwright.config.ts` (webServer `npm run start` on :3000, reuse allowed; projects `desktop-1440x900` and `pixel-7`), `tests/routes.ts` (4 pages + a deliberate 404) and `tests/visual.spec.ts` (reduced motion, `networkidle`, full-page screenshot, `maxDiffPixelRatio: 0.001`, `<time>` masked because the clocks tick). 10 snapshots in `tests/visual.spec.ts-snapshots/`. **Gate 0: `npx playwright test tests/visual.spec.ts` passed 10/10 on this unmodified build.** Snapshots were not regenerated.
+
+---
+
+## Original Phase 0 record (superseded where it conflicts with the above)
+
 Recorded on branch `upgrade/0-baseline` from the unmodified site. No code was changed to produce this file.
 
 ## Package manager and paths

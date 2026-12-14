@@ -46,3 +46,4 @@ Screenshots (all 5 widths × both themes, plus drawer, hover preview, standalone
 6. `milestones` (needs 2+ entries to show the Journey section) and `personalDetail`.
 7. `quotes` — the Proof section stays omitted until a verified quote is added (the section component still needs to be built when you have one).
 8. Optional: an Open Graph image (`app/opengraph-image.*`).
+9. **Contact form delivery (environment, not `data/portfolio.ts`).** Set `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` (a sender on a domain verified in Resend) and `CONTACT_TO_EMAIL` together; see `.env.example`. Until then `/api/contact` answers 503 and the form shows "Email hello@savriol.com instead." Rate limiting for it also needs the Upstash variables. The send path was tested against a stubbed `fetch`, not against Resend itself.

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AnchorLink } from "@/components/islands/AnchorLink";
-import { HeaderClock } from "@/components/HeaderClock";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { HeaderClock } from "@/components/islands/HeaderClock";
+import { ThemeToggle } from "@/components/islands/ThemeToggle";
 import { nav, site } from "@/data/portfolio";
 import { CONTAINER, cn } from "@/lib/utils";
 

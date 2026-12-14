@@ -41,9 +41,10 @@ jobs:
       - name: Install Semgrep
         run: python3 -m pip install --user semgrep==1.189.0
 
+      # `python -m semgrep` is deprecated and, since 1.189, exits 2 without scanning: call the installed script.
       - name: Semgrep
         run: >
-          python3 -m semgrep scan
+          "$HOME/.local/bin/semgrep" scan
           --config p/nextjs --config p/react --config p/secrets
           --error --metrics=off --exclude node_modules --exclude .next
 
