@@ -2,6 +2,7 @@ import { z } from "zod";
 import { env } from "@/env";
 import { HttpError, assertSameOrigin, parseJson } from "@/lib/security/request";
 import { BOT_UA, normalizePath } from "@/lib/telemetry/collect";
+import { logger } from "@/server/log/logger";
 
 /**
  * Real-user performance metrics (Core Web Vitals) as one log line each. Nothing
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
     });
 
     for (const metric of metrics) {
-      console.log(JSON.stringify({ kind: "rum", ...metric, p: normalizePath(metric.p) }));
+      logger.info({ kind: "rum", ...metric, p: normalizePath(metric.p) }, "rum");
     }
     return noContent();
   } catch (error) {
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
     }
     if (!warned) {
       warned = true;
-      console.warn("rum: unexpected error");
+      logger.warn("rum: unexpected error");
     }
     return Response.json({ error: "internal" }, { status: 500, headers: NO_STORE });
   }
